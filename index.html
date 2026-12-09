@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Drayton CRM (STAGING) - live index.html as of 2026-10-15 + per-rep funnel report filter (2026-10-16), sheet IDs pointed at "Testing File" copies -->
+<!-- Drayton CRM (STAGING) - live index.html as of 2026-10-15 + per-rep funnel report filter (2026-10-16), sheet IDs pointed at "Testing File" copies · BG Product Penetration % added 2026-12-09 -->
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -1333,7 +1333,7 @@ const STORE_FIELDS = [
 const COL = {
   account_id:0,territory:1,status:2,business_name:3,address:4,town:5,state:6,website:7,account_type:8,
   bays:9,advisors:10,monthly_ro:11,door_rate:12,maint_rate:13,
-  penetration_pct:14,penetration_pct_notes:15,mpi:16,mpi_notes:17,
+  penetration_pct:14 /* BG Product Penetration % (Business Information) */,penetration_pct_notes:15,mpi:16,mpi_notes:17,
   menus_paper:18,menus_paper_notes:19,menus_vma:20,menus_vma_notes:21,
   smoke_burns:22,smoke_burns_notes:23,contest_promo:24,contest_promo_notes:25,
   pop_materials:26,pop_materials_notes:27,lpp_training:28,lpp_training_notes:29,
@@ -1417,6 +1417,7 @@ const TRACKED_FIELDS = {
   owner_name:'Owner Name', owner_phone:'Owner Work Phone', owner_cell:'Owner Cell Phone', owner_email:'Owner Email',
   dms:'DMS',
   vma_code:'VMA Code',
+  penetration_pct:'BG Product Penetration %',
   authorize_share_personal_info:'Authorized to Share Personal Info',
   inactive:'Inactive Account',
   gm_name:'General Manager Name',
@@ -2190,6 +2191,14 @@ async function logChangedFields(before, after) {
       await logFieldChange(after, k, before[k], after[k]);
     }
   }
+}
+
+// BG Product Penetration % — show "18.5%" for a plain number; anything else
+// (blank, "25%", legacy text) is shown exactly as stored.
+function fmtPenetrationPct(v) {
+  v = String(v||'').trim();
+  if (!v) return '';
+  return /^\d+(\.\d+)?$/.test(v) ? v + '%' : v;
 }
 
 function rowToAcc(r) {
@@ -3041,6 +3050,7 @@ function renderDetail() {
     '<div class="field-row"><span class="field-label">Techs</span>'+fv(a.techs)+'</div>'+
     '<div class="field-row"><span class="field-label">Advisors</span>'+fv(a.advisors)+'</div>'+
     '<div class="field-row"><span class="field-label">Monthly CP RO</span>'+fv(a.monthly_ro)+'</div>'+
+    '<div class="field-row"><span class="field-label">BG Product Penetration %</span>'+fv(fmtPenetrationPct(a.penetration_pct))+'</div>'+
     '<div class="field-row"><span class="field-label">Door Rate</span>'+fv(a.door_rate)+'</div>'+
     '<div class="field-row"><span class="field-label">Maint. Rate</span>'+fv(a.maint_rate)+'</div>'+
     '<div class="field-row"><span class="field-label">Competitor</span>'+fv(a.competitor_name||a.competitor_product)+'</div>'+
@@ -8198,6 +8208,7 @@ function openEditModal(section) {
     '<div class="form-grid-2"><div class="form-row"><label># of Techs</label><input type="text" id="e_techs" value="'+esc(a.techs)+'"></div><div></div></div>'+
     '<div class="form-grid-2"><div class="form-row"><label>Monthly CP RO</label><input type="text" id="e_monthly_ro" value="'+esc(a.monthly_ro)+'"></div>'+
     '<div class="form-row"><label>Door Rate</label><input type="text" id="e_door_rate" value="'+esc(a.door_rate)+'"></div></div>'+
+    '<div class="form-grid-2"><div class="form-row"><label>BG Product Penetration %</label><input type="text" inputmode="decimal" id="e_penetration_pct" value="'+esc(a.penetration_pct)+'" placeholder="e.g. 18.5"></div><div></div></div>'+
     '<div class="form-grid-2"><div class="form-row"><label>Maint. Rate</label><input type="text" id="e_maint_rate" value="'+esc(a.maint_rate)+'"></div>'+
     '<div class="form-row"><label>Competitor Product?</label><input type="text" id="e_competitor_product" value="'+esc(a.competitor_product)+'"></div></div>'+
     '<div class="form-row"><label>Competitor Name</label><input type="text" id="e_competitor_name" value="'+esc(a.competitor_name)+'"></div></div>'+
@@ -8279,7 +8290,7 @@ function openNewAccount() {
 function collectEditFields() {
   var a = currentAccount;
   var fields = ['business_name','address','town','state','website','account_type','dealer_group','dms','vma_code','authorize_share_personal_info','inactive','bays','techs','advisors',
-    'monthly_ro','door_rate','maint_rate','competitor_product','competitor_name',
+    'monthly_ro','door_rate','maint_rate','penetration_pct','competitor_product','competitor_name',
     'sm_name','sm_phone','sm_cell','sm_email','owner_name','owner_phone','owner_cell','owner_email',
     'gm_name','gm_phone','gm_cell','gm_email',
     'fod_name','fod_phone','fod_cell','fod_email',
