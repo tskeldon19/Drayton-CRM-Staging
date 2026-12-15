@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Drayton CRM (STAGING) - live index.html as of 2026-10-15 + per-rep funnel report filter (2026-10-16), sheet IDs pointed at "Testing File" copies · BG Product Penetration % added 2026-12-09 -->
+<!-- Drayton CRM (STAGING) - live index.html as of 2026-10-15 + per-rep funnel report filter (2026-10-16), sheet IDs pointed at "Testing File" copies · BG Product Penetration % added 2026-12-09 · 2913 Contest Demos (Visits M:V, weekly report filter, Company Dashboard contest report + Excel export) added 2026-12-14 -->
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -357,6 +357,19 @@
   .report-table .rank-1 { color: #FFD700; }
   .report-table .rank-2 { color: #C0C0C0; }
   .report-table .rank-3 { color: #CD7F32; }
+  /* Contest demos (2913) */
+  .contest-fields { margin-top: 10px; padding: 12px; border: 1px solid var(--gold-dim); border-radius: 6px; background: rgba(232,200,74,0.04); }
+  .contest-fields .contest-sub { font-size: 11px; font-weight: 700; color: var(--gold); text-transform: uppercase; letter-spacing: 0.4px; margin: 4px 0 8px; }
+  .form-grid-3 { display: grid; grid-template-columns: 90px 1fr 1fr; gap: 10px; }
+  @media (max-width: 640px) { .form-grid-3 { grid-template-columns: 1fr; } }
+  .contest-badge { display: inline-block; font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 10px; background: var(--gold-dim); color: var(--gold); text-transform: uppercase; letter-spacing: 0.4px; margin-left: 6px; }
+  .contest-badge.pending { background: #3d2e12; color: #e0a24a; }
+  .contest-summary { margin-top: 6px; padding: 8px 10px; border-radius: 5px; background: var(--black-soft); border: 1px solid var(--gray-1); font-size: 12px; color: var(--gray-4); }
+  .contest-summary .gain-up { color: #5dba7d; font-weight: 700; }
+  .contest-summary .gain-down { color: #d47070; font-weight: 700; }
+  .gain-up { color: #5dba7d; font-weight: 700; }
+  .gain-down { color: #d47070; font-weight: 700; }
+  .contest-calc { font-size: 12px; color: var(--gray-3); margin-top: 2px; }
   .machine-grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px; margin-top: 4px; }
   .machine-list-card:hover { border-color: var(--gold-dim); }
   .machine-cell { background: var(--gray-1); border-radius: 3px; padding: 3px 5px; font-size: 10px; text-align: center; color: var(--gray-3); }
@@ -673,6 +686,7 @@
         <button class="btn btn-primary btn-sm" id="companyMachinesBtn" style="flex:1">Machine Reports</button>
         <button class="btn btn-primary btn-sm" id="companyVmaBtn" style="flex:1">VMA Reports</button>
         <button class="btn btn-primary btn-sm" id="companyRecapBtn" style="flex:1">Weekly Report</button>
+        <button class="btn btn-primary btn-sm" id="companyContestBtn" style="flex:1" title="All contest demos, live from every territory">🏁 <span class="contest-code-label">2913</span> Contest</button>
         <button class="btn btn-secondary btn-sm" id="companyRepLibraryBtn" style="flex:1" title="Templates and reference docs">📁 File Library</button>
         <button class="btn btn-secondary btn-sm" id="companyPtoCalendarBtn" style="flex:1" title="See who's out">🗓 PTO Calendar</button>
         <button class="btn btn-secondary btn-sm" id="companyBackBtn" style="flex:1">← Back</button>
@@ -898,8 +912,37 @@
       <label class="category-chip"><input type="checkbox" class="recap-cat-cb" value="carry" checked> Product Carry Status Updates</label>
       <label class="category-chip"><input type="checkbox" class="recap-cat-cb" value="visits" checked> Visit Log</label>
       <label class="category-chip"><input type="checkbox" class="recap-cat-cb" value="territory" checked> Territory Updates</label>
+      <label class="category-chip"><input type="checkbox" class="recap-cat-cb" value="contest" checked> 🏁 <span class="contest-code-label">2913</span> Contest Demos</label>
+      <button type="button" class="preset-btn" id="recapContestOnlyBtn" title="Uncheck everything except contest demos">🏁 Contest Demos Only</button>
     </div>
     <div id="recapContent"><div class="loading"><div class="spinner"></div>Loading recap...</div></div>
+  </div>
+</div>
+
+<div class="screen" id="screenContest">
+  <div class="account-detail">
+    <button class="back-btn" id="contestBackBtn">← Back to Company Dashboard</button>
+    <div class="detail-header" style="flex-wrap:wrap;gap:14px">
+      <div>
+        <h2>🏁 <span class="contest-code-label">2913</span> Contest Demos</h2>
+        <div class="meta" id="contestMeta">Live from every territory sheet</div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap">
+        <div class="form-row" style="margin-bottom:0">
+          <label style="display:block;font-size:11px;color:var(--gray-3);margin-bottom:4px">Territory</label>
+          <select id="contestTerritorySelect" style="min-width:160px"><option value="ALL">All Territories</option></select>
+        </div>
+        <button class="btn btn-secondary btn-sm" id="contestRefreshBtn">↻ Refresh</button>
+        <button class="btn btn-gold btn-sm" id="contestExportBtn">⬇ Export to Excel</button>
+      </div>
+    </div>
+    <div class="search-row" style="margin-top:4px">
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="contestSearchInput" placeholder="Search by account, vehicle, or notes...">
+      </div>
+    </div>
+    <div id="contestContent"><div class="loading"><div class="spinner"></div>Loading demos...</div></div>
   </div>
 </div>
 
@@ -1119,6 +1162,7 @@
       </div>
       <div class="form-row"><label>Follow Up Prep (optional)</label><input type="date" id="visitEditFollowupPrep"></div>
       <label class="product-check" style="margin-top:4px"><input type="checkbox" id="visitEditHighlight">⭐ Key event / highlight</label>
+      <div id="visitEditContestBlock"></div>
     </div>
     <div class="modal-footer">
       <button class="btn btn-secondary" id="visitEditEmailBtn" title="Email this visit">✉️ Email</button>
@@ -1202,6 +1246,7 @@
       </div>
       <div class="form-row"><label>Follow Up Prep (optional)</label><input type="date" id="visitFollowupPrep" title="A second date — e.g. a reminder to prep before the real follow-up"></div>
       <label class="product-check" style="margin-top:4px"><input type="checkbox" id="visitHighlight">⭐ Mark as a key event / highlight for the weekly recap</label>
+      <div id="visitContestBlock"></div>
     </div>
     <div class="modal-footer">
       <button class="btn btn-secondary" id="visitEmailBtn" title="Email this visit">✉️ Email</button>
@@ -1398,7 +1443,48 @@ function colLetter(idx) {
   }
   return letters;
 }
-const VCOL = {visit_id:0,account_id:1,account_name:2,territory:3,visit_date:4,attendees:5,notes:6,followup_date:7,followup_notes:8,is_highlight:9,followup_prep_date:10};
+// (2026-12-14) Visits now runs A:V. Column L (index 11) is deliberately
+// skipped: Routes 105/111/135 still carry legacy followup_complete "Yes"
+// values there, so contest data starts at M to stay clear of them.
+const VCOL = {visit_id:0,account_id:1,account_name:2,territory:3,visit_date:4,attendees:5,notes:6,followup_date:7,followup_notes:8,is_highlight:9,followup_prep_date:10,
+  legacy_followup_complete:11,
+  contest_code:12, demo_year:13, demo_make:14, demo_model:15, demo_odometer:16,
+  mpg_before:17, mpg_after:18, after_date:19, after_miles:20, demo_reminder:21};
+const VISITS_RANGE = 'Visits!A:V';
+const VISITS_WIDTH = 22;
+
+// ── Contest Demos ────────────────────────────────────────────────────────────
+// The contest is driven by this one constant. For the next contest, change
+// code/label here — past demos keep their own code in column M, so old
+// contests' data stays intact and simply drops out of the current views.
+const ACTIVE_CONTEST = { code: '2913', label: '2913 Contest Demo', reminderDays: 14 };
+
+// One parser for every place that reads raw Visits rows (territory load,
+// weekly recap, contest report) so the column map only lives in VCOL.
+function parseVisitRow(r) {
+  var o = {};
+  Object.keys(VCOL).forEach(function(k){ o[k] = (r[VCOL[k]] === undefined || r[VCOL[k]] === null) ? '' : String(r[VCOL[k]]); });
+  return o;
+}
+function isContestDemo(v) { return !!v && String(v.contest_code||'').trim() === ACTIVE_CONTEST.code; }
+function demoHasAfter(v) { return String(v.mpg_after||'').trim() !== ''; }
+// MPG change and % improvement; nulls when either reading is missing/invalid.
+function demoMath(v) {
+  var b = parseFloat(v.mpg_before), a = parseFloat(v.mpg_after);
+  if (!isFinite(b) || !isFinite(a) || b <= 0) return { change: null, pct: null };
+  return { change: a - b, pct: (a - b) / b * 100 };
+}
+function demoVehicle(v) { return [v.demo_year, v.demo_make, v.demo_model].filter(function(s){ return String(s||'').trim(); }).join(' '); }
+function fmtSigned(n, digits, suffix) {
+  if (n === null || n === undefined || !isFinite(n)) return '—';
+  return (n > 0 ? '+' : '') + n.toFixed(digits) + (suffix || '');
+}
+function addDaysKey(dateKey, days) {
+  var p = (dateKey||'').split('-');
+  var d = p.length===3 ? new Date(+p[0], +p[1]-1, +p[2]) : new Date();
+  d.setDate(d.getDate() + days);
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
 
 const CLCOL = {timestamp:0,account_id:1,account_name:2,territory:3,field_key:4,field_label:5,old_value:6,new_value:7};
 
@@ -1535,6 +1621,12 @@ document.addEventListener('DOMContentLoaded', function() {
   document.getElementById('companyMachinesBtn').addEventListener('click', openCompanyMachines);
   document.getElementById('companyVmaBtn').addEventListener('click', openCompanyVMA);
   document.getElementById('companyRecapBtn').addEventListener('click', function(){ openWeeklyRecap(true); });
+  document.getElementById('companyContestBtn').addEventListener('click', openContestReport);
+  document.getElementById('contestBackBtn').addEventListener('click', function(){ showScreen('screenCompanyView'); });
+  document.getElementById('contestRefreshBtn').addEventListener('click', loadContestReport);
+  document.getElementById('contestExportBtn').addEventListener('click', exportContestExcel);
+  document.getElementById('contestTerritorySelect').addEventListener('change', renderContestReport);
+  document.getElementById('contestSearchInput').addEventListener('input', renderContestReport);
   document.getElementById('companyRepLibraryBtn').addEventListener('click', function(){
     if (REP_LIBRARY_DRIVE_URL === 'REPLACE_WITH_SHAREPOINT_OR_DRIVE_URL') { showToast('File library not set up yet','error'); return; }
     window.open(REP_LIBRARY_DRIVE_URL, '_blank');
@@ -1623,6 +1715,14 @@ document.addEventListener('DOMContentLoaded', function() {
     document.getElementById('funnelReportText').value = generateFunnelReportText();
   });
   document.getElementById('recapSearchInput').addEventListener('input', applyRecapSearch);
+  document.querySelectorAll('.contest-code-label').forEach(function(el){ el.textContent = ACTIVE_CONTEST.code; });
+  document.getElementById('recapContestOnlyBtn').addEventListener('click', function(){
+    document.querySelectorAll('.recap-cat-cb').forEach(function(cb){
+      cb.checked = (cb.value === 'contest');
+      cb.closest('.category-chip').classList.toggle('active', cb.checked);
+    });
+    applyRecapSearch();
+  });
   document.querySelectorAll('.recap-cat-cb').forEach(function(cb){
     cb.addEventListener('change', function(){
       cb.closest('.category-chip').classList.toggle('active', cb.checked);
@@ -1958,6 +2058,8 @@ function goBack() {
     showScreen('screenRankings');
   } else if (dest === 'screenCompanyView') {
     showScreen('screenCompanyView');
+  } else if (dest === 'screenContest') {
+    showScreen('screenContest');
   } else if (dest === 'screenCompanyRankings') {
     showScreen('screenCompanyRankings');
   } else if (dest === 'screenCompanyMachines') {
@@ -2095,7 +2197,7 @@ async function fetchData() {
   try {
     var sid = territorySheetId(currentTerritory);
     var res = await withRetry(function(){ return gapi.client.sheets.spreadsheets.values.batchGet({
-      spreadsheetId: sid, ranges: ['Accounts!A:HV','Visits!A:K','Change Log!A:H','Activity Log!A:H','Personnel!A:I','Product Part Numbers!A:I']
+      spreadsheetId: sid, ranges: ['Accounts!A:HV',VISITS_RANGE,'Change Log!A:H','Activity Log!A:H','Personnel!A:I','Product Part Numbers!A:I']
     }); });
     var vr = res.result.valueRanges || [];
     var accRows = (vr[0] && vr[0].values) || [];
@@ -2118,11 +2220,7 @@ async function fetchData() {
 
     visitRowMap = {};
     visRows.forEach(function(r,i){ if(r[0]) visitRowMap[r[0]] = i+1; });
-    allVisits = visRows.slice(1).filter(function(r){ return r[VCOL.territory]===currentTerritory; }).map(function(r){
-      return { visit_id:r[0]||'', account_id:r[1]||'', account_name:r[2]||'', territory:r[3]||'',
-               visit_date:r[4]||'', attendees:r[5]||'', notes:r[6]||'', followup_date:r[7]||'',
-               followup_notes:r[8]||'', is_highlight:r[9]||'', followup_prep_date:r[10]||'' };
-    });
+    allVisits = visRows.slice(1).filter(function(r){ return r[VCOL.territory]===currentTerritory; }).map(parseVisitRow);
 
     allChangeLog = clRows.slice(1).map(function(r){
       return { timestamp:r[0]||'', account_id:r[1]||'', account_name:r[2]||'', territory:r[3]||'',
@@ -2260,6 +2358,14 @@ function buildAgendaItems() {
                    notes: v.followup_notes||'',
                    account_id: v.account_id, source: 'visit', visit_id: v.visit_id });
     }
+
+    // Contest demo still waiting on its After reading — drops off the
+    // Agenda on its own once the After MPG is saved.
+    if (isContestDemo(v) && !demoHasAfter(v) && v.demo_reminder) {
+      items.push({ date: v.demo_reminder, title: v.account_name, subtitle: '🏁 '+ACTIVE_CONTEST.code+' Demo — log the After MPG reading',
+                   notes: (demoVehicle(v)||'')+(v.mpg_before?' · Before: '+v.mpg_before+' MPG':''),
+                   account_id: v.account_id, source: 'contest', visit_id: v.visit_id });
+    }
   });
   items.sort(function(a,b){ return a.date.localeCompare(b.date); });
   return items;
@@ -2390,10 +2496,14 @@ function renderAgendaScreen() {
         '<div style="font-size:12px;color:var(--gray-3);margin-top:2px">'+esc(it.subtitle)+'</div>'+
         (it.notes ? '<div style="font-size:12px;color:var(--white);margin-top:6px;padding-top:6px;border-top:1px solid var(--gray-2)">'+esc(it.notes)+'</div>' : '')+
         '<div style="margin-top:8px;text-align:right">'+
-          '<button type="button" class="btn btn-secondary btn-sm complete-followup-btn" '+
-            'data-account-id="'+esc(it.account_id)+'" data-source="'+esc(it.source)+'" '+
-            (it.visit_id ? 'data-visit-id="'+esc(it.visit_id)+'" ' : '')+
-            'style="font-size:11px;padding:4px 10px">✅ Complete</button>'+
+          (it.source === 'contest'
+            ? '<button type="button" class="btn btn-gold btn-sm contest-after-btn" '+
+                'data-account-id="'+esc(it.account_id)+'" data-visit-id="'+esc(it.visit_id)+'" '+
+                'style="font-size:11px;padding:4px 10px">✏️ Log After MPG</button>'
+            : '<button type="button" class="btn btn-secondary btn-sm complete-followup-btn" '+
+                'data-account-id="'+esc(it.account_id)+'" data-source="'+esc(it.source)+'" '+
+                (it.visit_id ? 'data-visit-id="'+esc(it.visit_id)+'" ' : '')+
+                'style="font-size:11px;padding:4px 10px">✅ Complete</button>')+
         '</div>'+
       '</div></div>';
     }).join('');
@@ -2406,6 +2516,17 @@ function renderAgendaScreen() {
     btn.addEventListener('click', function(e){
       e.stopPropagation();
       guardedSave(function(){ return completeFollowup(btn.dataset.accountId, btn.dataset.source, btn.dataset.visitId); });
+    });
+  });
+  // Contest reminders open the account and its Edit Visit form so the rep
+  // can type the After reading straight in.
+  document.querySelectorAll('.contest-after-btn').forEach(function(btn){
+    btn.addEventListener('click', function(e){
+      e.stopPropagation();
+      var acc = allAccounts.find(function(a){ return a.account_id===btn.dataset.accountId; });
+      if (!acc) { showToast('Account not found','error'); return; }
+      currentAccount = acc; previousScreen = 'screenAgenda'; renderDetail(); showScreen('screenDetail');
+      openVisitEdit(btn.dataset.visitId);
     });
   });
   document.querySelectorAll('.agenda-list-item').forEach(function(el){
@@ -3633,7 +3754,7 @@ function renderVisitEntry(v) {
   var hasFollowup = v.followup_date || v.followup_notes || v.followup_prep_date;
   return '<div class="visit-entry'+(isStar?' highlighted':'')+'">'+
     '<div class="visit-entry-top">'+
-      '<div class="visit-date">'+(v.visit_date||'Date not recorded')+(v.attendees?' · '+v.attendees:'')+'</div>'+
+      '<div class="visit-date">'+(v.visit_date||'Date not recorded')+(v.attendees?' · '+v.attendees:'')+contestBadgeHtml(v)+'</div>'+
       '<div style="display:flex;gap:6px;align-items:center">'+
         (v.followup_date?'<button type="button" class="btn btn-secondary btn-sm visit-cal-btn" data-vid="'+v.visit_id+'" style="padding:4px 8px;font-size:11px" title="Add follow-up to Outlook">📅 Follow-Up</button>':'')+
         (v.followup_prep_date?'<button type="button" class="btn btn-secondary btn-sm visit-cal-prep-btn" data-vid="'+v.visit_id+'" style="padding:4px 8px;font-size:11px" title="Add follow-up prep to Outlook">📅 Prep</button>':'')+
@@ -3646,6 +3767,32 @@ function renderVisitEntry(v) {
     '<div class="visit-notes">'+esc(v.notes||'—')+'</div>'+
     (hasFollowup?'<div class="visit-followup">📌 '+(v.followup_date||'')+(v.followup_notes?' — '+v.followup_notes:'')+'</div>':'')+
     (v.followup_prep_date?'<div class="visit-followup">🗓 Follow up prep: '+esc(v.followup_prep_date)+'</div>':'')+
+    contestSummaryHtml(v)+
+  '</div>';
+}
+
+// Badge next to the visit date: gold for a completed demo, amber while the
+// After reading is still outstanding.
+function contestBadgeHtml(v) {
+  if (!isContestDemo(v)) return '';
+  return demoHasAfter(v)
+    ? '<span class="contest-badge">🏁 '+esc(ACTIVE_CONTEST.code)+' Demo</span>'
+    : '<span class="contest-badge pending">⏳ Awaiting After reading</span>';
+}
+function contestSummaryHtml(v) {
+  if (!isContestDemo(v)) return '';
+  var m = demoMath(v);
+  var veh = demoVehicle(v);
+  return '<div class="contest-summary">'+
+    '🏁 <strong>'+esc(veh||'Vehicle not recorded')+'</strong>'+
+    (v.demo_odometer?' · '+Number(v.demo_odometer).toLocaleString()+' mi':'')+'<br>'+
+    'MPG Before: <strong>'+esc(v.mpg_before||'—')+'</strong>'+
+    (demoHasAfter(v)
+      ? ' → After: <strong>'+esc(v.mpg_after)+'</strong> '+
+        '<span class="'+(m.change>=0?'gain-up':'gain-down')+'">'+fmtSigned(m.change,1,' MPG')+' ('+fmtSigned(m.pct,1,'%')+')</span>'+
+        '<div style="font-size:11px;color:var(--gray-3);margin-top:2px">After reading '+esc(fmtDateDisplay(v.after_date))+(v.after_miles?' · '+Number(v.after_miles).toLocaleString()+' miles driven':'')+'</div>'
+      : ' → After: <em style="color:#e0a24a">not logged yet</em> — tap ✏️ to add it'+
+        (v.demo_reminder?'<div style="font-size:11px;color:var(--gray-3);margin-top:2px">⏰ Reminder '+esc(fmtDateDisplay(v.demo_reminder))+'</div>':''))+
   '</div>';
 }
 
@@ -3956,6 +4103,7 @@ function openVisitEdit(vid) {
   document.getElementById('visitEditFollowupPrep').value = v.followup_prep_date||'';
   document.getElementById('visitEditHighlight').checked  = (v.is_highlight||'').toLowerCase()==='yes';
   populateRepSelect('visitEditRepSelect', 'visitEditAttendees');
+  renderContestBlock('visitEdit', v, true);
   document.getElementById('modalVisitEdit').classList.add('open');
 }
 
@@ -3973,19 +4121,34 @@ async function saveVisitEdit() {
   if (!date)  { showToast('Please enter a visit date','error'); return; }
   if (!attendeesIncludesRep(attend)) { showToast('Please select which rep made this visit','error'); return; }
 
-  v.visit_date=date; v.attendees=attend; v.notes=notes;
-  v.followup_date=fu; v.followup_notes=fuN; v.is_highlight=hl; v.followup_prep_date=fuPrep;
+  var contest = readContestBlock('visitEdit', true, date);
+  if (contest.error) { showToast(contest.error,'error'); return; }
+  var wasDemo = isContestDemo(v);
+  if (!contest.active && wasDemo &&
+      !confirm('Remove the '+ACTIVE_CONTEST.label+' from this visit? Its vehicle and MPG readings will be cleared.')) return;
+  if (contest.active && !wasDemo && accountHasContestDemo(v.account_id, v.visit_id) &&
+      !confirm(v.account_name+' already has a '+ACTIVE_CONTEST.label+' logged. Add another one anyway?')) return;
+  // Only touch the contest columns when this visit is (or was) a demo for
+  // the active contest — a visit tagged for an older contest code is left
+  // exactly as it is.
+  var touchContest = contest.active || wasDemo;
+  var contestVals = contestCells(contest.active ? contest.fields : null);
 
   var rowNum = visitRowMap[v.visit_id];
   if (rowNum) {
     try {
-      await withRetry(function(){ return gapi.client.sheets.spreadsheets.values.update({
-        spreadsheetId:territorySheetId(currentTerritory), range:'Visits!E'+rowNum+':K'+rowNum,
-        valueInputOption:'RAW', resource:{values:[[date,attend,notes,fu,fuN,hl,fuPrep]]}
+      var data = [{ range:'Visits!E'+rowNum+':K'+rowNum, values:[[date,attend,notes,fu,fuN,hl,fuPrep]] }];
+      if (touchContest) data.push({ range:'Visits!'+colLetter(VCOL.contest_code)+rowNum+':'+colLetter(VCOL.demo_reminder)+rowNum, values:[contestVals] });
+      await withRetry(function(){ return gapi.client.sheets.spreadsheets.values.batchUpdate({
+        spreadsheetId:territorySheetId(currentTerritory), resource:{ valueInputOption:'RAW', data:data }
       }); });
-      showToast('Visit updated ✓');
+      showToast(contest.active && demoHasAfter(contest.fields) && !demoHasAfter(v) ? 'After reading saved ✓' : 'Visit updated ✓');
     } catch(e) { showToast(describeApiError(e, 'Error saving visit'),'error'); console.error(e); return; }
   }
+  // Update the in-memory copy only after the write succeeds.
+  v.visit_date=date; v.attendees=attend; v.notes=notes;
+  v.followup_date=fu; v.followup_notes=fuN; v.is_highlight=hl; v.followup_prep_date=fuPrep;
+  if (touchContest) CONTEST_KEYS.forEach(function(k, i){ v[k] = contestVals[i]; });
   // Also update last_visit and next_followup on account if these changed
   var accRowNum = sheetRowMap[currentAccount.account_id];
   if (accRowNum) {
@@ -5641,7 +5804,7 @@ function describeBatchFailure(failedTerritories, allTerritories, sawAuthError) {
 async function pullAllTerritoriesForMaster() {
   var territories = Object.keys(TERRITORY_SHEET_IDS);
   var sawAuthError = false;
-  var ranges = ['Accounts!A:HV','Change Log!A:H','Rankings!A:J','Machine Data!A:Z','Visits!A:K','Territory Updates!A:H'];
+  var ranges = ['Accounts!A:HV','Change Log!A:H','Rankings!A:J','Machine Data!A:Z',VISITS_RANGE,'Territory Updates!A:H'];
 
   var results = await Promise.all(territories.map(function(t){
     return withRetry(function(){
@@ -5688,7 +5851,7 @@ async function pullAllTerritoriesForMaster() {
     r.clRows.slice(1).forEach(function(row){ if (row[1]) changes.push(padRow(row, 8)); });
     r.rkRows.slice(1).forEach(function(row){ if (row[1]) rankings.push(padRow(row.slice(0,10).concat([r.territory]), 11)); });
     r.mdRows.slice(1).forEach(function(row){ if (row[4]) machines.push(padRow(row, 26)); });
-    r.vRows.slice(1).forEach(function(row){ if (row[1]) visits.push(padRow(row, 11)); });
+    r.vRows.slice(1).forEach(function(row){ if (row[1]) visits.push(padRow(row, VISITS_WIDTH)); });
     r.tuRows.slice(1).forEach(function(row){ if (row[0]) territoryUpdates.push(padRow(row, 8)); });
   });
   return {accounts:accounts, changes:changes, rankings:rankings, machines:machines, visits:visits, territoryUpdates:territoryUpdates,
@@ -5721,7 +5884,7 @@ async function refreshCompanyMasterDataInner() {
   var now = new Date().toISOString();
 
   try {
-    var clearRanges = ['Accounts!A2:GE','Change Log!A2:H','Rankings!A2:K','Machine Data!A2:Z','Visits!A2:J','Territory Updates!A2:H','Meta!A2:B'];
+    var clearRanges = ['Accounts!A2:HV','Change Log!A2:H','Rankings!A2:K','Machine Data!A2:Z','Visits!A2:V','Territory Updates!A2:H','Meta!A2:B'];
     await withRetry(function(){ return gapi.client.sheets.spreadsheets.values.batchClear({
       spreadsheetId: COMPANY_MASTER_SHEET_ID, resource: { ranges: clearRanges }
     }); });
@@ -7413,11 +7576,7 @@ function clearRecapPresetActive() {
 // by the Sheets API) into the typed objects the recap rendering expects.
 // Shared by both the "ALL territories" and "one other territory" fetch paths.
 function parseRecapRawRows(visRaw, clRaw, accRaw, tuRaw) {
-  var visitRows = visRaw.map(function(r){
-    return { visit_id:r[0]||'', account_id:r[1]||'', account_name:r[2]||'', territory:r[3]||'',
-             visit_date:r[4]||'', attendees:r[5]||'', notes:r[6]||'', followup_date:r[7]||'',
-             followup_notes:r[8]||'', is_highlight:r[9]||'', followup_prep_date:r[10]||'' };
-  });
+  var visitRows = visRaw.map(parseVisitRow);
   var changeRows = clRaw.map(function(r){
     return { timestamp:r[0]||'', account_id:r[1]||'', account_name:r[2]||'', territory:r[3]||'',
              field_key:r[4]||'', field_label:r[5]||'', old_value:r[6]||'', new_value:r[7]||'' };
@@ -7455,7 +7614,7 @@ async function runWeeklyRecap() {
       // same data, one spreadsheet instead of ten. Only "Refresh Company Data"
       // (PIN-gated, on Company Dashboard) still hits every territory at once.
       var mRes = await withRetry(function(){ return gapi.client.sheets.spreadsheets.values.batchGet({
-        spreadsheetId: COMPANY_MASTER_SHEET_ID, ranges: ['Visits!A:K','Change Log!A:H','Accounts!A:HV','Territory Updates!A:H']
+        spreadsheetId: COMPANY_MASTER_SHEET_ID, ranges: [VISITS_RANGE,'Change Log!A:H','Accounts!A:HV','Territory Updates!A:H']
       }); });
       var mvr = mRes.result.valueRanges || [];
       var visRaw = ((mvr[0] && mvr[0].values) || []).slice(1);
@@ -7469,7 +7628,7 @@ async function runWeeklyRecap() {
       // A specific territory other than the one currently loaded
       var sid = territorySheetId(territory);
       var results = await Promise.all([
-        withRetry(function(){ return gapi.client.sheets.spreadsheets.values.get({spreadsheetId:sid, range:'Visits!A:K'}); }),
+        withRetry(function(){ return gapi.client.sheets.spreadsheets.values.get({spreadsheetId:sid, range:VISITS_RANGE}); }),
         withRetry(function(){ return gapi.client.sheets.spreadsheets.values.get({spreadsheetId:sid, range:'Change Log!A:H'}); }),
         withRetry(function(){ return gapi.client.sheets.spreadsheets.values.get({spreadsheetId:sid, range:'Accounts!A:HV'}); }),
         withRetry(function(){ return gapi.client.sheets.spreadsheets.values.get({spreadsheetId:sid, range:'Territory Updates!A:H'}); }),
@@ -7509,6 +7668,12 @@ async function runWeeklyRecap() {
     return true;
   });
   var visitsInRange   = visitRows.filter(function(v){ return inTerritory(v.territory) && inRange(v.visit_date); });
+  // Contest demos count for the period if the demo happened in it OR its
+  // After reading was logged in it, so a completed result surfaces in the
+  // week it came in, not just the week the demo started.
+  var contestInRange  = visitRows.filter(function(v){
+    return isContestDemo(v) && inTerritory(v.territory) && (inRange(v.visit_date) || inRange(v.after_date));
+  });
   var tuInRange       = (tuRows||[]).filter(function(u){ return inTerritory(u.territory) && inRange(u.timestamp); })
     .sort(function(a,b){
       var ah=(a.is_highlight||'').toLowerCase()==='yes', bh=(b.is_highlight||'').toLowerCase()==='yes';
@@ -7531,11 +7696,12 @@ async function runWeeklyRecap() {
     // included alongside conversions/reversions in the filtered view.
     c.is_deletion = (c.field_key === 'status' && (c.new_value||'').toLowerCase() === 'deleted');
   });
-  visitsInRange.forEach(function(v){
+  visitsInRange.concat(contestInRange).forEach(function(v){
     var info = accountStatusMap[v.account_id] || {};
     v.account_status = info.status || '';
     v.account_town = info.town || '';
   });
+  contestInRange.sort(function(a,b){ return (b.visit_date||'').localeCompare(a.visit_date||''); });
 
   // Sort: highlighted visits first, then by date descending.
   visitsInRange.sort(function(a,b){
@@ -7555,6 +7721,7 @@ async function runWeeklyRecap() {
   window._recapChanges = changesInRange;
   window._recapVisits  = visitsInRange;
   window._recapTu      = tuInRange;
+  window._recapContest = contestInRange;
   window._recapMeta    = { start: start, end: end, territory: territory };
 
   applyRecapSearch();
@@ -7817,6 +7984,7 @@ function applyRecapSearch() {
   var changes = window._recapChanges || [];
   var visits  = window._recapVisits  || [];
   var tu      = window._recapTu      || [];
+  var contest = window._recapContest || [];
   var meta    = window._recapMeta    || {};
   var q = (document.getElementById('recapSearchInput').value || '').toLowerCase().trim();
 
@@ -7829,6 +7997,8 @@ function applyRecapSearch() {
   });
   if (!activeCats.visits) visits = [];
   if (!activeCats.territory) tu = [];
+  if (!activeCats.contest) contest = [];
+  var contestOnly = !!activeCats.contest && !Object.keys(activeCats).some(function(k){ return k!=='contest' && activeCats[k]; });
 
   // Condensed "Conversions & Reversions" header/behavior only when Account
   // Status is the sole active change category (mirrors the old toggle).
@@ -7853,12 +8023,16 @@ function applyRecapSearch() {
       return u.category.toLowerCase().includes(q) ||
              u.notes.toLowerCase().includes(q);
     });
+    contest = contest.filter(function(v){
+      return [v.account_name, v.account_town, v.notes, v.attendees, demoVehicle(v)].some(function(f){ return (f||'').toLowerCase().includes(q); });
+    });
   }
 
-  renderWeeklyRecap(changes, visits, tu, meta.start, meta.end, meta.territory, onlyStatusActive);
+  renderWeeklyRecap(changes, visits, tu, meta.start, meta.end, meta.territory, onlyStatusActive, contest, contestOnly);
 }
 
-function renderWeeklyRecap(changes, visits, tu, start, end, territory, conversionsOnly) {
+function renderWeeklyRecap(changes, visits, tu, start, end, territory, conversionsOnly, contest, contestOnly) {
+  contest = contest || [];
   var fmtDate = function(s){
     if (!s) return '';
     var parts = s.split('T')[0].split('-');
@@ -7866,6 +8040,15 @@ function renderWeeklyRecap(changes, visits, tu, start, end, territory, conversio
   };
 
   var html = '';
+
+  // ── Contest demos section — shown whenever there are demos in the period,
+  // or as an explicit empty state when it's the only category selected.
+  if (contest.length || contestOnly) html += renderRecapContestSection(contest, start, end, territory, fmtDate);
+  if (contestOnly) {
+    document.getElementById('recapContent').innerHTML = html;
+    wireRecapAccountLinks();
+    return;
+  }
 
   // ── Visit Log section (moved ahead of Territory Updates so reps' actual
   // visit notes are the first thing management sees, not the flagged
@@ -7885,7 +8068,7 @@ function renderWeeklyRecap(changes, visits, tu, start, end, territory, conversio
                     : v.account_status==='prospect' ? '<span class="account-type-tag type-prospect">Prospect</span>' : '';
         return '<div class="visit-entry recap-acct-link'+(isStar?' highlighted':'')+'" data-aid="'+v.account_id+'" style="cursor:pointer" title="Open '+esc(v.account_name)+'">'+
           '<div class="visit-entry-top">'+
-            '<div class="visit-date">'+(isStar?'⭐ ':'')+(v.visit_date||'Date not recorded')+(v.attendees?' · '+v.attendees:'')+
+            '<div class="visit-date">'+(isStar?'⭐ ':'')+(v.visit_date||'Date not recorded')+(v.attendees?' · '+v.attendees:'')+contestBadgeHtml(v)+
             (territory==='ALL'?' <span style="color:var(--gold)">· '+esc(v.territory)+'</span>':'')+'</div>'+
             '<span style="color:var(--gold);font-size:16px">›</span>'+
           '</div>'+
@@ -7974,8 +8157,11 @@ function renderWeeklyRecap(changes, visits, tu, start, end, territory, conversio
   html += '</div></div>';
 
   document.getElementById('recapContent').innerHTML = html;
+  wireRecapAccountLinks();
+}
 
-  // Wire click-through to account pages
+// Wire click-through to account pages
+function wireRecapAccountLinks() {
   document.querySelectorAll('.recap-acct-link').forEach(function(el){
     el.addEventListener('click', function(){
       var aid = el.dataset.aid;
@@ -7989,6 +8175,278 @@ function renderWeeklyRecap(changes, visits, tu, start, end, territory, conversio
       }
     });
   });
+}
+
+// ── Contest Report (Company Dashboard) ───────────────────────────────────────
+// Reads Visits straight from all 10 territory sheets every time it opens or
+// Refresh is pressed, so a just-entered After reading shows up immediately
+// (the Company Master is up to an hour behind).
+var _contestDemos = [];
+var _contestFailed = [];
+var _contestLoadedAt = null;
+
+function openContestReport() {
+  var sel = document.getElementById('contestTerritorySelect');
+  if (sel.options.length <= 1) {
+    ALL_TERRITORIES.forEach(function(t){
+      var opt = document.createElement('option'); opt.value = t; opt.textContent = t; sel.appendChild(opt);
+    });
+  }
+  showScreen('screenContest');
+  loadContestReport();
+}
+
+async function loadContestReport() {
+  document.getElementById('contestContent').innerHTML = '<div class="loading"><div class="spinner"></div>Pulling demos from all territories...</div>';
+  await ensureFreshToken();
+  var territories = Object.keys(TERRITORY_SHEET_IDS);
+  var sawAuthError = false;
+  var results = await Promise.all(territories.map(function(t){
+    return withRetry(function(){
+      return gapi.client.sheets.spreadsheets.values.get({ spreadsheetId: TERRITORY_SHEET_IDS[t], range: VISITS_RANGE });
+    }).then(function(res){
+      return { territory: t, rows: (res.result.values || []).slice(1) };
+    }).catch(function(e){
+      console.error('Contest report: could not load '+t, e); if (isAuthError(e)) sawAuthError = true;
+      return { territory: t, rows: [], failed: true };
+    });
+  }));
+  _contestFailed = results.filter(function(r){ return r.failed; }).map(function(r){ return r.territory; });
+  _contestDemos = [];
+  results.forEach(function(r){
+    r.rows.forEach(function(row){
+      var v = parseVisitRow(row);
+      // Territory column on the row is the source of truth; fall back to the
+      // sheet it came from if it's blank.
+      if (!v.territory) v.territory = r.territory;
+      if (isContestDemo(v)) _contestDemos.push(v);
+    });
+  });
+  _contestDemos.sort(function(a,b){ return (b.visit_date||'').localeCompare(a.visit_date||''); });
+  _contestLoadedAt = new Date();
+  if (_contestFailed.length) showToast(describeBatchFailure(_contestFailed, territories, sawAuthError), 'error');
+  renderContestReport();
+}
+
+function contestFilteredDemos() {
+  var terr = document.getElementById('contestTerritorySelect').value;
+  var q = (document.getElementById('contestSearchInput').value || '').toLowerCase().trim();
+  return _contestDemos.filter(function(v){
+    if (terr !== 'ALL' && v.territory !== terr) return false;
+    if (!q) return true;
+    return [v.account_name, v.territory, v.notes, v.attendees, demoVehicle(v)].some(function(f){ return (f||'').toLowerCase().includes(q); });
+  });
+}
+
+// Per-territory rollup, ranked by total demos (the contest metric).
+function contestByTerritory(list) {
+  var map = {};
+  ALL_TERRITORIES.forEach(function(t){ map[t] = []; });
+  list.forEach(function(v){ (map[v.territory] = map[v.territory] || []).push(v); });
+  return Object.keys(map).map(function(t){
+    var st = contestStats(map[t]); st.territory = t; return st;
+  }).sort(function(a,b){
+    if (b.total !== a.total) return b.total - a.total;
+    var av = function(x){ return x.avgChange===null ? -Infinity : x.avgChange; };
+    return av(b) > av(a) ? 1 : av(b) < av(a) ? -1 : a.territory.localeCompare(b.territory);
+  });
+}
+
+function renderContestReport() {
+  var list = contestFilteredDemos();
+  var terr = document.getElementById('contestTerritorySelect').value;
+  var stats = contestStats(list);
+  var done = list.filter(demoHasAfter);
+  var awaiting = list.filter(function(v){ return !demoHasAfter(v); });
+  var today = localTodayKey();
+  var daysSince = function(d){
+    if (!d) return '';
+    var p = d.split('-'), t = today.split('-');
+    return Math.round((new Date(+t[0],+t[1]-1,+t[2]) - new Date(+p[0],+p[1]-1,+p[2])) / 86400000);
+  };
+
+  document.getElementById('contestMeta').textContent = 'Live from every territory sheet' +
+    (_contestLoadedAt ? ' · pulled '+_contestLoadedAt.toLocaleTimeString([], {hour:'numeric', minute:'2-digit'}) : '') +
+    (_contestFailed.length ? ' · could not load: '+_contestFailed.join(', ') : '');
+
+  var html = '<div class="big-box-row">'+
+    '<div class="big-box" style="cursor:default"><div class="big-box-num">'+stats.total+'</div><div class="big-box-lbl">Total Demos'+(terr==='ALL'?' (Company)':' ('+esc(terr)+')')+'</div></div>'+
+    '<div class="big-box" style="cursor:default"><div class="big-box-num">'+stats.completed+'</div><div class="big-box-lbl">With After Reading</div></div>'+
+    '<div class="big-box" style="cursor:default"><div class="big-box-num" style="color:#e0a24a">'+stats.awaiting+'</div><div class="big-box-lbl">Awaiting After Reading</div></div>'+
+    '<div class="big-box" style="cursor:default"><div class="big-box-num">'+fmtSigned(stats.avgChange,1,'')+'</div><div class="big-box-lbl">Avg MPG Gain'+(stats.avgPct!==null?' ('+fmtSigned(stats.avgPct,1,'%')+')':'')+'</div></div>'+
+  '</div>';
+
+  // Territory standings (only meaningful across all territories)
+  if (terr === 'ALL') {
+    var rows = contestByTerritory(list);
+    html += '<div class="card" style="margin-bottom:16px"><div class="card-header">🏆 Territory Standings — ranked by total demos</div>'+
+      '<div class="card-body" style="padding:0;overflow-x:auto"><table class="report-table"><thead><tr>'+
+      '<th>#</th><th>Territory</th><th>Demos</th><th>With After</th><th>Awaiting</th><th>Avg MPG Gain</th><th>Avg % Gain</th></tr></thead><tbody>'+
+      rows.map(function(r, i){
+        var rank = r.total ? i+1 : '';
+        return '<tr class="contest-terr-row" data-terr="'+esc(r.territory)+'">'+
+          '<td><span class="rank-num'+(rank&&rank<=3?' rank-'+rank:'')+'">'+rank+'</span></td>'+
+          '<td style="color:var(--white);font-weight:600">'+esc(r.territory)+'</td>'+
+          '<td style="color:var(--gold);font-weight:700">'+r.total+'</td>'+
+          '<td>'+r.completed+'</td>'+
+          '<td>'+(r.awaiting?'<span style="color:#e0a24a">'+r.awaiting+'</span>':'0')+'</td>'+
+          '<td>'+(r.avgChange===null?'—':'<span class="'+(r.avgChange>=0?'gain-up':'gain-down')+'">'+fmtSigned(r.avgChange,1,' MPG')+'</span>')+'</td>'+
+          '<td>'+fmtSigned(r.avgPct,1,'%')+'</td>'+
+        '</tr>';
+      }).join('')+
+      '<tr style="border-top:2px solid var(--gold-dim)"><td></td><td style="color:var(--gold);font-weight:700">Company Total</td>'+
+        '<td style="color:var(--gold);font-weight:700">'+stats.total+'</td><td>'+stats.completed+'</td><td>'+stats.awaiting+'</td>'+
+        '<td>'+fmtSigned(stats.avgChange,1,' MPG')+'</td><td>'+fmtSigned(stats.avgPct,1,'%')+'</td></tr>'+
+      '</tbody></table></div></div>';
+  }
+
+  // Completed demos
+  html += '<div class="card" style="margin-bottom:16px"><div class="card-header">✅ Demo Results <span style="float:right;font-weight:400;opacity:0.7">'+done.length+'</span></div>'+
+    '<div class="card-body" style="padding:0;overflow-x:auto">';
+  if (!done.length) html += '<div style="padding:20px;text-align:center;color:var(--gray-3);font-size:13px">No demos with an After reading yet.</div>';
+  else html += '<table class="report-table"><thead><tr><th>Demo Date</th><th>Territory</th><th>Account</th><th>Vehicle</th><th>Odometer</th>'+
+    '<th>MPG Before</th><th>MPG After</th><th>Change</th><th>% Gain</th><th>After Date</th><th>Miles Driven</th></tr></thead><tbody>'+
+    done.map(function(v){
+      var m = demoMath(v);
+      return '<tr class="contest-acct-row" data-aid="'+esc(v.account_id)+'" data-terr="'+esc(v.territory)+'">'+
+        '<td style="white-space:nowrap">'+esc(v.visit_date)+'</td><td style="white-space:nowrap">'+esc(v.territory)+'</td><td style="color:var(--white);font-weight:600">'+esc(v.account_name)+'</td>'+
+        '<td>'+esc(demoVehicle(v))+'</td><td>'+(v.demo_odometer?Number(v.demo_odometer).toLocaleString():'')+'</td>'+
+        '<td>'+esc(v.mpg_before)+'</td><td>'+esc(v.mpg_after)+'</td>'+
+        '<td><span class="'+(m.change>=0?'gain-up':'gain-down')+'">'+fmtSigned(m.change,1,'')+'</span></td>'+
+        '<td><span class="'+(m.change>=0?'gain-up':'gain-down')+'">'+fmtSigned(m.pct,1,'%')+'</span></td>'+
+        '<td style="white-space:nowrap">'+esc(v.after_date)+'</td><td>'+(v.after_miles?Number(v.after_miles).toLocaleString():'')+'</td>'+
+      '</tr>';
+    }).join('')+'</tbody></table>';
+  html += '</div></div>';
+
+  // Awaiting After reading — its own section so nothing gets lost
+  html += '<div class="card" style="margin-bottom:16px"><div class="card-header">⏳ Awaiting After Reading <span style="float:right;font-weight:400;opacity:0.7">'+awaiting.length+'</span></div>'+
+    '<div class="card-body" style="padding:0;overflow-x:auto">';
+  if (!awaiting.length) html += '<div style="padding:20px;text-align:center;color:var(--gray-3);font-size:13px">Nothing outstanding — every demo has its After reading.</div>';
+  else html += '<table class="report-table"><thead><tr><th>Demo Date</th><th>Days Since</th><th>Territory</th><th>Account</th><th>Vehicle</th><th>Odometer</th><th>MPG Before</th><th>Reminder</th></tr></thead><tbody>'+
+    awaiting.slice().sort(function(a,b){ return (a.visit_date||'').localeCompare(b.visit_date||''); }).map(function(v){
+      var ds = daysSince(v.visit_date);
+      var overdue = v.demo_reminder && v.demo_reminder < today;
+      return '<tr class="contest-acct-row" data-aid="'+esc(v.account_id)+'" data-terr="'+esc(v.territory)+'">'+
+        '<td style="white-space:nowrap">'+esc(v.visit_date)+'</td><td>'+(ds===''?'':ds)+'</td><td style="white-space:nowrap">'+esc(v.territory)+'</td>'+
+        '<td style="color:var(--white);font-weight:600">'+esc(v.account_name)+'</td><td>'+esc(demoVehicle(v))+'</td>'+
+        '<td>'+(v.demo_odometer?Number(v.demo_odometer).toLocaleString():'')+'</td><td>'+esc(v.mpg_before)+'</td>'+
+        '<td style="white-space:nowrap'+(overdue?';color:#d47070;font-weight:700':'')+'">'+esc(v.demo_reminder||'—')+(overdue?' (overdue)':'')+'</td>'+
+      '</tr>';
+    }).join('')+'</tbody></table>';
+  html += '</div></div>';
+
+  document.getElementById('contestContent').innerHTML = html;
+  document.querySelectorAll('.contest-terr-row').forEach(function(el){
+    el.addEventListener('click', function(){
+      document.getElementById('contestTerritorySelect').value = el.dataset.terr; renderContestReport();
+    });
+  });
+  document.querySelectorAll('.contest-acct-row').forEach(function(el){
+    el.addEventListener('click', function(){ openAccountFromManagerView(el.dataset.aid, el.dataset.terr, 'screenContest'); });
+  });
+}
+
+// Excel export: "Demo Detail" (every demo, completed or not) and
+// "Summary by Territory" (contest standings + company total). Uses the
+// current territory/search filter so what you see is what you export.
+function exportContestExcel() {
+  if (typeof XLSX === 'undefined') { showToast('Excel library not loaded — check your connection','error'); return; }
+  var list = contestFilteredDemos();
+  if (!list.length) { showToast('No demos to export','error'); return; }
+  var num = function(x){ var n = parseFloat(x); return isFinite(n) ? n : ''; };
+  var round = function(n, d){ return n===null ? '' : Math.round(n*Math.pow(10,d))/Math.pow(10,d); };
+
+  var detailHeader = ['Demo Date','Territory','Account','Rep / Attendees','Year','Make','Model','Odometer at Demo',
+    'MPG Before','MPG After','MPG Change','% Gain','After Reading Date','Miles Driven Before After Reading','Status','Visit Notes'];
+  var detail = [detailHeader].concat(list.slice().sort(function(a,b){
+      return (a.territory||'').localeCompare(b.territory||'') || (a.visit_date||'').localeCompare(b.visit_date||'');
+    }).map(function(v){
+      var m = demoMath(v);
+      return [v.visit_date, v.territory, v.account_name, v.attendees, num(v.demo_year), v.demo_make, v.demo_model,
+        num(v.demo_odometer), num(v.mpg_before), num(v.mpg_after), round(m.change,2), m.pct===null?'':round(m.pct/100,4),
+        v.after_date, num(v.after_miles), demoHasAfter(v)?'Complete':'Awaiting After Reading', v.notes];
+    }));
+  var wsD = XLSX.utils.aoa_to_sheet(detail);
+  for (var r = 1; r < detail.length; r++) {
+    var pc = wsD[XLSX.utils.encode_cell({r:r, c:11})]; if (pc && pc.t==='n') pc.z = '0.0%';
+    var ch = wsD[XLSX.utils.encode_cell({r:r, c:10})]; if (ch && ch.t==='n') ch.z = '+0.0;-0.0;0.0';
+    var od = wsD[XLSX.utils.encode_cell({r:r, c:7})];  if (od && od.t==='n') od.z = '#,##0';
+    var mi = wsD[XLSX.utils.encode_cell({r:r, c:13})]; if (mi && mi.t==='n') mi.z = '#,##0';
+  }
+  wsD['!cols'] = [12,11,30,18,7,12,14,12,10,10,11,9,14,16,20,50].map(function(w){ return {wch:w}; });
+  wsD['!autofilter'] = { ref: 'A1:'+XLSX.utils.encode_cell({r:detail.length-1, c:detailHeader.length-1}) };
+  wsD['!freeze'] = { xSplit: 0, ySplit: 1 };
+
+  var terr = document.getElementById('contestTerritorySelect').value;
+  var byT = contestByTerritory(list).filter(function(r){ return terr==='ALL' || r.territory===terr; });
+  var tot = contestStats(list);
+  var summary = [['Rank','Territory','Total Demos','With After Reading','Awaiting After Reading','Avg MPG Gain','Avg % Gain']]
+    .concat(byT.map(function(r, i){
+      return [r.total ? i+1 : '', r.territory, r.total, r.completed, r.awaiting, round(r.avgChange,2), r.avgPct===null?'':round(r.avgPct/100,4)];
+    }))
+    .concat([['', terr==='ALL'?'Company Total':'Total', tot.total, tot.completed, tot.awaiting, round(tot.avgChange,2), tot.avgPct===null?'':round(tot.avgPct/100,4)]]);
+  var wsS = XLSX.utils.aoa_to_sheet(summary);
+  for (var r2 = 1; r2 < summary.length; r2++) {
+    var p2 = wsS[XLSX.utils.encode_cell({r:r2, c:6})]; if (p2 && p2.t==='n') p2.z = '0.0%';
+    var c2 = wsS[XLSX.utils.encode_cell({r:r2, c:5})]; if (c2 && c2.t==='n') c2.z = '+0.00;-0.00;0.00';
+  }
+  wsS['!cols'] = [6,16,12,18,22,14,12].map(function(w){ return {wch:w}; });
+
+  var wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, wsD, 'Demo Detail');
+  XLSX.utils.book_append_sheet(wb, wsS, 'Summary by Territory');
+  var fname = ACTIVE_CONTEST.code+' Contest Demos'+(terr==='ALL'?'':' - '+terr)+' '+localTodayKey()+'.xlsx';
+  XLSX.writeFile(wb, fname);
+  showToast('Exported '+list.length+' demo'+(list.length!==1?'s':'')+' ✓');
+}
+
+// Weekly report section for contest demos in the selected period.
+function renderRecapContestSection(contest, start, end, territory, fmtDate) {
+  var done = contest.filter(demoHasAfter);
+  var stats = contestStats(contest);
+  var html = '<div class="card" style="margin-bottom:16px">'+
+    '<div class="card-header">🏁 '+esc(ACTIVE_CONTEST.code)+' Contest Demos ('+fmtDate(start)+' – '+fmtDate(end)+')'+
+    (territory==='ALL'?' — All Territories':' — '+esc(territory))+
+    '<span style="float:right;font-weight:400;opacity:0.7">'+contest.length+' demo'+(contest.length!==1?'s':'')+
+      ' · '+done.length+' with After reading'+
+      (stats.avgChange!==null?' · avg '+fmtSigned(stats.avgChange,1,' MPG')+' ('+fmtSigned(stats.avgPct,1,'%')+')':'')+
+    '</span></div>'+
+    '<div class="card-body" style="padding:0">';
+  if (!contest.length) {
+    html += '<div style="padding:20px;text-align:center;color:var(--gray-3);font-size:13px">No contest demos logged or completed in this period.</div>';
+  } else {
+    html += contest.map(function(v){
+      var m = demoMath(v);
+      return '<div class="field-row recap-acct-link" data-aid="'+esc(v.account_id)+'" style="padding:10px 16px;align-items:flex-start;cursor:pointer" title="Open '+esc(v.account_name)+'">'+
+        '<div style="width:90px;flex-shrink:0;font-size:11px;color:var(--gray-3);padding-top:1px">'+fmtDate(v.visit_date)+
+          (territory==='ALL'?'<div style="color:var(--gold);font-weight:600;margin-top:2px">'+esc(v.territory)+'</div>':'')+'</div>'+
+        '<div style="flex:1">'+
+          '<div style="font-weight:600;font-size:13px">'+esc(v.account_name)+contestBadgeHtml(v)+'</div>'+
+          '<div style="font-size:12px;color:var(--gray-4);margin-top:2px">'+esc(demoVehicle(v)||'Vehicle not recorded')+
+            (v.demo_odometer?' · '+Number(v.demo_odometer).toLocaleString()+' mi':'')+'</div>'+
+          '<div style="font-size:12px;color:var(--gray-4);margin-top:2px">MPG '+esc(v.mpg_before||'—')+' → '+
+            (demoHasAfter(v)
+              ? esc(v.mpg_after)+' <span class="'+(m.change>=0?'gain-up':'gain-down')+'">'+fmtSigned(m.change,1,' MPG')+' ('+fmtSigned(m.pct,1,'%')+')</span>'+
+                ' <span style="color:var(--gray-3)">· after reading '+fmtDate(v.after_date)+(v.after_miles?', '+Number(v.after_miles).toLocaleString()+' mi driven':'')+'</span>'
+              : '<em style="color:#e0a24a">awaiting After reading</em>')+
+          '</div>'+
+        '</div>'+
+        '<span style="color:var(--gold);font-size:16px;padding-left:8px">›</span>'+
+      '</div>';
+    }).join('');
+  }
+  return html + '</div></div>';
+}
+
+// Totals for any list of demos. Averages use completed demos only.
+function contestStats(list) {
+  var done = list.filter(demoHasAfter);
+  var changes = [], pcts = [];
+  done.forEach(function(v){ var m = demoMath(v); if (m.change!==null) { changes.push(m.change); pcts.push(m.pct); } });
+  var avg = function(a){ return a.length ? a.reduce(function(x,y){ return x+y; },0)/a.length : null; };
+  return { total: list.length, completed: done.length, awaiting: list.length - done.length,
+           avgChange: avg(changes), avgPct: avg(pcts) };
 }
 
 function toggleVisits() {
@@ -8491,6 +8949,126 @@ async function saveNewAccount() {
   } catch(e) { showToast(describeApiError(e, 'Error adding account'),'error'); console.error(e); }
 }
 
+// ── Contest demo fields (shared by Log Visit and Edit Visit) ─────────────────
+// prefix is 'visit' (Log Visit) or 'visitEdit' (Edit Visit). The After
+// section only shows on Edit, since the after reading is taken weeks later.
+function renderContestBlock(prefix, v, isEdit) {
+  v = v || {};
+  var has = isContestDemo(v);
+  var id = function(s){ return prefix + s; };
+  var val = function(k){ return esc(String(v[k]||'')); };
+  var reminderDefault = v.demo_reminder || '';
+  var html =
+    '<label class="product-check" style="margin-top:8px"><input type="checkbox" id="'+id('ContestCb')+'"'+(has?' checked':'')+'>🏁 '+esc(ACTIVE_CONTEST.label)+'</label>'+
+    '<div class="contest-fields" id="'+id('ContestFields')+'" style="display:'+(has?'block':'none')+'">'+
+      '<div class="contest-sub">Vehicle</div>'+
+      '<div class="form-grid-3">'+
+        '<div class="form-row"><label>Year *</label><input type="number" inputmode="numeric" id="'+id('DemoYear')+'" placeholder="2019" value="'+val('demo_year')+'"></div>'+
+        '<div class="form-row"><label>Make *</label><input type="text" id="'+id('DemoMake')+'" placeholder="Ford" value="'+val('demo_make')+'"></div>'+
+        '<div class="form-row"><label>Model *</label><input type="text" id="'+id('DemoModel')+'" placeholder="F-150" value="'+val('demo_model')+'"></div>'+
+      '</div>'+
+      '<div class="form-grid-2">'+
+        '<div class="form-row"><label>Odometer at Demo *</label><input type="number" inputmode="numeric" id="'+id('DemoOdometer')+'" placeholder="Miles" value="'+val('demo_odometer')+'"></div>'+
+        '<div class="form-row"><label>MPG Before Demo *</label><input type="number" inputmode="decimal" step="0.1" id="'+id('MpgBefore')+'" placeholder="e.g. 18.4" value="'+val('mpg_before')+'"></div>'+
+      '</div>'+
+      (isEdit ?
+        '<div class="contest-sub" style="margin-top:6px">After Reading</div>'+
+        '<div class="form-grid-2">'+
+          '<div class="form-row"><label>MPG After Demo</label><input type="number" inputmode="decimal" step="0.1" id="'+id('MpgAfter')+'" placeholder="e.g. 20.1" value="'+val('mpg_after')+'"></div>'+
+          '<div class="form-row"><label>Date of After Reading</label><input type="date" id="'+id('AfterDate')+'" value="'+val('after_date')+'"></div>'+
+        '</div>'+
+        '<div class="form-row"><label>Miles Driven Before After Reading</label><input type="number" inputmode="numeric" id="'+id('AfterMiles')+'" placeholder="Miles between readings" value="'+val('after_miles')+'"></div>'+
+        '<div class="contest-calc" id="'+id('DemoCalc')+'"></div>'
+      : '')+
+      '<div class="form-row" id="'+id('ReminderRow')+'" style="margin-top:6px;margin-bottom:0">'+
+        '<label class="product-check" style="margin-bottom:6px"><input type="checkbox" id="'+id('ReminderCb')+'"'+((!isEdit || reminderDefault)?' checked':'')+'>⏰ Remind me in my Agenda to log the After reading</label>'+
+        '<input type="date" id="'+id('ReminderDate')+'" value="'+esc(reminderDefault)+'">'+
+      '</div>'+
+    '</div>';
+  document.getElementById(id('ContestBlock')).innerHTML = html;
+
+  var cb = document.getElementById(id('ContestCb'));
+  var fields = document.getElementById(id('ContestFields'));
+  var remCb = document.getElementById(id('ReminderCb'));
+  var remDate = document.getElementById(id('ReminderDate'));
+  var dateInput = document.getElementById(prefix === 'visit' ? 'visitDate' : 'visitEditDate');
+  function syncReminder() {
+    remDate.style.display = remCb.checked ? '' : 'none';
+    if (remCb.checked && !remDate.value) remDate.value = addDaysKey(dateInput.value || localTodayKey(), ACTIVE_CONTEST.reminderDays);
+  }
+  cb.addEventListener('change', function(){ fields.style.display = cb.checked ? 'block' : 'none'; syncReminder(); });
+  remCb.addEventListener('change', syncReminder);
+  syncReminder();
+
+  if (isEdit) {
+    var after = document.getElementById(id('MpgAfter'));
+    var afterDate = document.getElementById(id('AfterDate'));
+    var calc = function(){
+      var m = demoMath({ mpg_before: document.getElementById(id('MpgBefore')).value, mpg_after: after.value });
+      document.getElementById(id('DemoCalc')).innerHTML = m.change === null ? '' :
+        'Change: <span class="'+(m.change>=0?'gain-up':'gain-down')+'">'+fmtSigned(m.change,1,' MPG')+' ('+fmtSigned(m.pct,1,'%')+')</span>';
+    };
+    // The reminder only matters while the After reading is missing.
+    var remRow = document.getElementById(id('ReminderRow'));
+    var syncRemRow = function(){ remRow.style.display = after.value.trim() ? 'none' : ''; };
+    after.addEventListener('input', function(){
+      if (after.value && !afterDate.value) afterDate.value = localTodayKey();
+      calc(); syncRemRow();
+    });
+    syncRemRow();
+    document.getElementById(id('MpgBefore')).addEventListener('input', calc);
+    calc();
+  }
+}
+
+// Reads + validates the contest block. Returns {active:false} when the box
+// is unchecked, {error:'...'} on a validation problem, otherwise
+// {active:true, fields:{...}} keyed like the VCOL contest columns.
+function readContestBlock(prefix, isEdit, visitDate) {
+  var id = function(s){ return prefix + s; };
+  var cb = document.getElementById(id('ContestCb'));
+  if (!cb || !cb.checked) return { active: false };
+  var g = function(s){ var el = document.getElementById(id(s)); return el ? el.value.trim() : ''; };
+  var year = g('DemoYear'), make = g('DemoMake'), model = g('DemoModel');
+  var odo = g('DemoOdometer').replace(/[, ]/g,''), before = g('MpgBefore');
+  var after = isEdit ? g('MpgAfter') : '', afterDate = isEdit ? g('AfterDate') : '';
+  var afterMiles = isEdit ? g('AfterMiles').replace(/[, ]/g,'') : '';
+  var remOn = document.getElementById(id('ReminderCb')).checked;
+  var rem = remOn ? g('ReminderDate') : '';
+  var maxYear = new Date().getFullYear() + 2;
+
+  if (!/^\d{4}$/.test(year) || +year < 1980 || +year > maxYear) return { error: 'Enter the demo vehicle\'s 4-digit year' };
+  if (!make)  return { error: 'Enter the demo vehicle\'s make' };
+  if (!model) return { error: 'Enter the demo vehicle\'s model' };
+  if (!/^\d+$/.test(odo) || +odo <= 0) return { error: 'Enter the odometer reading at the demo (whole miles)' };
+  var b = parseFloat(before);
+  if (!isFinite(b) || b < 1 || b > 150) return { error: 'Enter MPG Before Demo (between 1 and 150)' };
+  if (after) {
+    var a = parseFloat(after);
+    if (!isFinite(a) || a < 1 || a > 150) return { error: 'MPG After Demo must be between 1 and 150' };
+    if (!afterDate) return { error: 'Enter the date of the After reading' };
+    if (visitDate && afterDate < visitDate) return { error: 'The After reading date can\'t be before the demo date' };
+  }
+  if (afterMiles && !/^\d+$/.test(afterMiles)) return { error: 'Miles driven must be a whole number' };
+  if (remOn && !rem) return { error: 'Pick a reminder date, or uncheck the reminder' };
+
+  return { active: true, fields: {
+    contest_code: ACTIVE_CONTEST.code, demo_year: year, demo_make: make, demo_model: model,
+    demo_odometer: odo, mpg_before: String(b), mpg_after: after ? String(parseFloat(after)) : '',
+    after_date: after ? afterDate : '', after_miles: after ? afterMiles : '', demo_reminder: rem
+  }};
+}
+
+// Values for Visits columns M:V, in VCOL order.
+var CONTEST_KEYS = ['contest_code','demo_year','demo_make','demo_model','demo_odometer','mpg_before','mpg_after','after_date','after_miles','demo_reminder'];
+function contestCells(fields) { return CONTEST_KEYS.map(function(k){ return (fields && fields[k]) || ''; }); }
+
+// True if this account already has a demo for the active contest (other
+// than the visit being edited).
+function accountHasContestDemo(accountId, exceptVisitId) {
+  return allVisits.some(function(x){ return x.account_id===accountId && x.visit_id!==exceptVisitId && isContestDemo(x); });
+}
+
 function openVisitModal() {
   document.getElementById('visitDate').value = new Date().toISOString().split('T')[0];
   document.getElementById('visitAttendees').value = '';
@@ -8499,6 +9077,7 @@ function openVisitModal() {
   document.getElementById('visitFollowupNotes').value = '';
   document.getElementById('visitFollowupPrep').value = '';
   populateRepSelect('visitRepSelect', 'visitAttendees');
+  renderContestBlock('visit', null, false);
   document.getElementById('modalVisit').classList.add('open');
 }
 
@@ -8514,11 +9093,17 @@ async function saveVisit() {
   if (!notes) { showToast('Please add visit notes','error'); return; }
   if (!date)  { showToast('Please select a visit date','error'); return; }
   if (!attendeesIncludesRep(attend)) { showToast('Please select which rep made this visit','error'); return; }
+  var contest = readContestBlock('visit', false, date);
+  if (contest.error) { showToast(contest.error,'error'); return; }
+  if (contest.active && accountHasContestDemo(a.account_id, null) &&
+      !confirm(a.business_name+' already has a '+ACTIVE_CONTEST.label+' logged. Log another one anyway?')) return;
   var vid = 'VIS'+Date.now();
+  // Column L is left blank on purpose (legacy followup_complete — see VCOL).
+  var rowVals = [vid,a.account_id,a.business_name,currentTerritory,date,attend,notes,fu,fuN,hl,fuPrep,''].concat(contestCells(contest.active ? contest.fields : null));
   try {
     var appendRes = await withRetry(function(){ return gapi.client.sheets.spreadsheets.values.append({
-      spreadsheetId:territorySheetId(currentTerritory), range:'Visits!A:K',
-      valueInputOption:'RAW', resource:{values:[[vid,a.account_id,a.business_name,currentTerritory,date,attend,notes,fu,fuN,hl,fuPrep]]}
+      spreadsheetId:territorySheetId(currentTerritory), range:VISITS_RANGE,
+      valueInputOption:'RAW', resource:{values:[rowVals]}
     }); });
     var newRange = appendRes.result.updates.updatedRange;
     var visitRowNum = parseInt(newRange.match(/\d+/)[0]);
@@ -8529,8 +9114,8 @@ async function saveVisit() {
       if (date) { await withRetry(function(){ return gapi.client.sheets.spreadsheets.values.update({spreadsheetId:territorySheetId(currentTerritory),range:'Accounts!'+colLetter(COL.last_visit)+rowNum,valueInputOption:'RAW',resource:{values:[[date]]}}); }); a.last_visit=date; }
       if (fu)   { await withRetry(function(){ return gapi.client.sheets.spreadsheets.values.update({spreadsheetId:territorySheetId(currentTerritory),range:'Accounts!'+colLetter(COL.next_followup)+rowNum,valueInputOption:'RAW',resource:{values:[[fu]]}}); }); a.next_followup=fu; }
     }
-    allVisits.push({visit_id:vid,account_id:a.account_id,account_name:a.business_name,territory:currentTerritory,visit_date:date,attendees:attend,notes:notes,followup_date:fu,followup_notes:fuN,is_highlight:hl,followup_prep_date:fuPrep});
-    showToast('Visit logged ✓'); closeModal('modalVisit'); renderDetail();
+    allVisits.push(parseVisitRow(rowVals));
+    showToast(contest.active ? 'Visit + '+ACTIVE_CONTEST.code+' demo logged ✓' : 'Visit logged ✓'); closeModal('modalVisit'); renderDetail();
   } catch(e) { showToast(describeApiError(e, 'Error logging visit'),'error'); console.error(e); }
 }
 </script>
