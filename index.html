@@ -3848,7 +3848,7 @@ function contestBadgeHtml(v) {
   if (!isContestDemo(v)) return '';
   return demoHasAfter(v)
     ? '<span class="contest-badge">🏁 '+esc(ACTIVE_CONTEST.code)+' Demo</span>'
-    : '<span class="contest-badge pending">⏳ Awaiting After reading</span>';
+    : '<span class="contest-badge pending">⏳ Awaiting results</span>';
 }
 function contestSummaryHtml(v) {
   if (!isContestDemo(v)) return '';
@@ -8334,6 +8334,8 @@ function renderContestReport() {
   var list = contestFilteredDemos();
   var terr = document.getElementById('contestTerritorySelect').value;
   var stats = contestStats(list);
+  var scheduled = contestFilteredDemos(_contestScheduled);   // a look ahead, never part of the demo totals
+  var schedFor = function(t){ return scheduled.filter(function(v){ return v.territory===t; }).length; };
   var done = list.filter(demoHasAfter);
   var awaiting = list.filter(function(v){ return !demoHasAfter(v); });
   var today = localTodayKey();
@@ -8350,7 +8352,8 @@ function renderContestReport() {
   var html = '<div class="big-box-row">'+
     '<div class="big-box" style="cursor:default"><div class="big-box-num">'+stats.total+'</div><div class="big-box-lbl">Total Demos'+(terr==='ALL'?' (Company)':' ('+esc(terr)+')')+'</div></div>'+
     '<div class="big-box" style="cursor:default"><div class="big-box-num">'+stats.completed+'</div><div class="big-box-lbl">With After Reading</div></div>'+
-    '<div class="big-box" style="cursor:default"><div class="big-box-num" style="color:#e0a24a">'+stats.awaiting+'</div><div class="big-box-lbl">Awaiting After Reading</div></div>'+
+    '<div class="big-box" style="cursor:default"><div class="big-box-num" style="color:#e0a24a">'+stats.awaiting+'</div><div class="big-box-lbl">Awaiting Results</div></div>'+
+    '<div class="big-box" style="cursor:default"><div class="big-box-num" style="color:#7db8e8">'+scheduled.length+'</div><div class="big-box-lbl">Scheduled (not counted yet)</div></div>'+
     '<div class="big-box" style="cursor:default"><div class="big-box-num">'+fmtSigned(stats.avgChange,1,'')+'</div><div class="big-box-lbl">Avg MPG Gain'+(stats.avgPct!==null?' ('+fmtSigned(stats.avgPct,1,'%')+')':'')+'</div></div>'+
   '</div>';
 
@@ -8359,7 +8362,7 @@ function renderContestReport() {
     var rows = contestByTerritory(list);
     html += '<div class="card" style="margin-bottom:16px"><div class="card-header">🏆 Territory Standings — ranked by total demos</div>'+
       '<div class="card-body" style="padding:0;overflow-x:auto"><table class="report-table"><thead><tr>'+
-      '<th>#</th><th>Territory</th><th>Demos</th><th>With After</th><th>Awaiting</th><th>Avg MPG Gain</th><th>Avg % Gain</th></tr></thead><tbody>'+
+      '<th>#</th><th>Territory</th><th>Demos</th><th>With After</th><th>Awaiting Results</th><th>Scheduled</th><th>Avg MPG Gain</th><th>Avg % Gain</th></tr></thead><tbody>'+
       rows.map(function(r, i){
         var rank = r.total ? i+1 : '';
         return '<tr class="contest-terr-row" data-terr="'+esc(r.territory)+'">'+
@@ -8368,12 +8371,13 @@ function renderContestReport() {
           '<td style="color:var(--gold);font-weight:700">'+r.total+'</td>'+
           '<td>'+r.completed+'</td>'+
           '<td>'+(r.awaiting?'<span style="color:#e0a24a">'+r.awaiting+'</span>':'0')+'</td>'+
+          '<td>'+(schedFor(r.territory)?'<span style="color:#7db8e8">'+schedFor(r.territory)+'</span>':'0')+'</td>'+
           '<td>'+(r.avgChange===null?'—':'<span class="'+(r.avgChange>=0?'gain-up':'gain-down')+'">'+fmtSigned(r.avgChange,1,' MPG')+'</span>')+'</td>'+
           '<td>'+fmtSigned(r.avgPct,1,'%')+'</td>'+
         '</tr>';
       }).join('')+
       '<tr style="border-top:2px solid var(--gold-dim)"><td></td><td style="color:var(--gold);font-weight:700">Company Total</td>'+
-        '<td style="color:var(--gold);font-weight:700">'+stats.total+'</td><td>'+stats.completed+'</td><td>'+stats.awaiting+'</td>'+
+        '<td style="color:var(--gold);font-weight:700">'+stats.total+'</td><td>'+stats.completed+'</td><td>'+stats.awaiting+'</td><td>'+scheduled.length+'</td>'+
         '<td>'+fmtSigned(stats.avgChange,1,' MPG')+'</td><td>'+fmtSigned(stats.avgPct,1,'%')+'</td></tr>'+
       '</tbody></table></div></div>';
   }
@@ -8398,7 +8402,7 @@ function renderContestReport() {
   html += '</div></div>';
 
   // Awaiting After reading — its own section so nothing gets lost
-  html += '<div class="card" style="margin-bottom:16px"><div class="card-header">⏳ Awaiting After Reading <span style="float:right;font-weight:400;opacity:0.7">'+awaiting.length+'</span></div>'+
+  html += '<div class="card" style="margin-bottom:16px"><div class="card-header">⏳ Awaiting Results <span style="float:right;font-weight:400;opacity:0.7">'+awaiting.length+'</span></div>'+
     '<div class="card-body" style="padding:0;overflow-x:auto">';
   if (!awaiting.length) html += '<div style="padding:20px;text-align:center;color:var(--gray-3);font-size:13px">Nothing outstanding — every demo has its After reading.</div>';
   else html += '<table class="report-table"><thead><tr><th>Demo Date</th><th>Days Since</th><th>Territory</th><th>Account</th><th>Vehicle</th><th>Odometer</th><th>MPG Before</th><th>Reminder</th></tr></thead><tbody>'+
@@ -8414,8 +8418,7 @@ function renderContestReport() {
     }).join('')+'</tbody></table>';
   html += '</div></div>';
 
-  // Scheduled demos: a look ahead, not part of any count above
-  var scheduled = contestFilteredDemos(_contestScheduled);
+  // Scheduled demos: a look ahead, not part of the demo totals above
   html += '<div class="card" style="margin-bottom:16px"><div class="card-header">📅 Scheduled Demos (not counted until done) <span style="float:right;font-weight:400;opacity:0.7">'+scheduled.length+'</span></div>'+
     '<div class="card-body" style="padding:0;overflow-x:auto">';
   if (!scheduled.length) html += '<div style="padding:20px;text-align:center;color:var(--gray-3);font-size:13px">No demos scheduled.</div>';
@@ -8448,6 +8451,7 @@ function exportContestExcel() {
   if (typeof XLSX === 'undefined') { showToast('Excel library not loaded — check your connection','error'); return; }
   var list = contestFilteredDemos();
   var scheduled = contestFilteredDemos(_contestScheduled);
+  var schedFor = function(t){ return scheduled.filter(function(v){ return v.territory===t; }).length; };
   if (!list.length && !scheduled.length) { showToast('No demos to export','error'); return; }
   var num = function(x){ var n = parseFloat(x); return isFinite(n) ? n : ''; };
   var round = function(n, d){ return n===null ? '' : Math.round(n*Math.pow(10,d))/Math.pow(10,d); };
@@ -8460,7 +8464,7 @@ function exportContestExcel() {
       var m = demoMath(v);
       return [v.visit_date, v.territory, v.account_name, v.attendees, num(v.demo_year), v.demo_make, v.demo_model,
         num(v.demo_odometer), num(v.mpg_before), num(v.mpg_after), round(m.change,2), m.pct===null?'':round(m.pct/100,4),
-        v.after_date, num(v.after_miles), demoHasAfter(v)?'Complete':'Awaiting After Reading', v.notes];
+        v.after_date, num(v.after_miles), demoHasAfter(v)?'Complete':'Awaiting Results', v.notes];
     }));
   var wsD = XLSX.utils.aoa_to_sheet(detail);
   for (var r = 1; r < detail.length; r++) {
@@ -8476,17 +8480,17 @@ function exportContestExcel() {
   var terr = document.getElementById('contestTerritorySelect').value;
   var byT = contestByTerritory(list).filter(function(r){ return terr==='ALL' || r.territory===terr; });
   var tot = contestStats(list);
-  var summary = [['Rank','Territory','Total Demos','With After Reading','Awaiting After Reading','Avg MPG Gain','Avg % Gain']]
+  var summary = [['Rank','Territory','Total Demos','With After Reading','Awaiting Results','Scheduled','Avg MPG Gain','Avg % Gain']]
     .concat(byT.map(function(r, i){
-      return [r.total ? i+1 : '', r.territory, r.total, r.completed, r.awaiting, round(r.avgChange,2), r.avgPct===null?'':round(r.avgPct/100,4)];
+      return [r.total ? i+1 : '', r.territory, r.total, r.completed, r.awaiting, schedFor(r.territory), round(r.avgChange,2), r.avgPct===null?'':round(r.avgPct/100,4)];
     }))
-    .concat([['', terr==='ALL'?'Company Total':'Total', tot.total, tot.completed, tot.awaiting, round(tot.avgChange,2), tot.avgPct===null?'':round(tot.avgPct/100,4)]]);
+    .concat([['', terr==='ALL'?'Company Total':'Total', tot.total, tot.completed, tot.awaiting, scheduled.length, round(tot.avgChange,2), tot.avgPct===null?'':round(tot.avgPct/100,4)]]);
   var wsS = XLSX.utils.aoa_to_sheet(summary);
   for (var r2 = 1; r2 < summary.length; r2++) {
-    var p2 = wsS[XLSX.utils.encode_cell({r:r2, c:6})]; if (p2 && p2.t==='n') p2.z = '0.0%';
-    var c2 = wsS[XLSX.utils.encode_cell({r:r2, c:5})]; if (c2 && c2.t==='n') c2.z = '+0.00;-0.00;0.00';
+    var p2 = wsS[XLSX.utils.encode_cell({r:r2, c:7})]; if (p2 && p2.t==='n') p2.z = '0.0%';
+    var c2 = wsS[XLSX.utils.encode_cell({r:r2, c:6})]; if (c2 && c2.t==='n') c2.z = '+0.00;-0.00;0.00';
   }
-  wsS['!cols'] = [6,16,12,18,22,14,12].map(function(w){ return {wch:w}; });
+  wsS['!cols'] = [6,16,12,18,18,12,14,12].map(function(w){ return {wch:w}; });
 
   var wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, wsD, 'Demo Detail');
@@ -8530,7 +8534,7 @@ function renderRecapContestSection(contest, start, end, territory, fmtDate) {
             (demoHasAfter(v)
               ? esc(v.mpg_after)+' <span class="'+(m.change>=0?'gain-up':'gain-down')+'">'+fmtSigned(m.change,1,' MPG')+' ('+fmtSigned(m.pct,1,'%')+')</span>'+
                 ' <span style="color:var(--gray-3)">· after reading '+fmtDate(v.after_date)+(v.after_miles?', '+Number(v.after_miles).toLocaleString()+' mi driven':'')+'</span>'
-              : '<em style="color:#e0a24a">awaiting After reading</em>')+
+              : '<em style="color:#e0a24a">awaiting results</em>')+
           '</div>'+
         '</div>'+
         '<span style="color:var(--gold);font-size:16px;padding-left:8px">›</span>'+
