@@ -1152,7 +1152,7 @@
 <div class="modal-overlay" id="modalVisitEdit">
   <div class="modal">
     <div class="modal-header">
-      <h3 id="visitEditTitle">Edit Visit</h3>
+      <h3>Edit Visit</h3>
       <button class="modal-close" id="visitEditClose">✕</button>
     </div>
     <div class="modal-body">
@@ -1182,7 +1182,7 @@
 <div class="modal-overlay" id="modalDemoSched">
   <div class="modal">
     <div class="modal-header">
-      <h3 id="demoSchedTitle">Schedule Demo</h3>
+      <h3 id="demoSchedTitle">Reschedule Demo</h3>
       <button class="modal-close" id="demoSchedClose">✕</button>
     </div>
     <div class="modal-body">
@@ -1194,7 +1194,7 @@
     </div>
     <div class="modal-footer">
       <button class="btn btn-secondary" id="demoSchedCancel">Cancel</button>
-      <button class="btn btn-gold" id="demoSchedSave">Schedule Demo</button>
+      <button class="btn btn-gold" id="demoSchedSave">Save Changes</button>
     </div>
   </div>
 </div>
@@ -1492,15 +1492,16 @@ function parseVisitRow(r) {
 }
 function isContestDemo(v) { return !!v && String(v.contest_code||'').trim() === ACTIVE_CONTEST.code; }
 // (2026-12-22) A demo scheduled for later is a Visits row whose contest code
-// carries a suffix: "2913-SCHED" while it's upcoming, "2913-CANCEL" if it's
-// called off. visit_date holds the planned date. Because the code isn't an
-// exact match for ACTIVE_CONTEST.code, neither one counts as a demo anywhere.
-// Logging the demo turns that same row into a normal "2913" demo.
-const DEMO_SCHED_SUFFIX = '-SCHED', DEMO_CANCEL_SUFFIX = '-CANCEL';
+// carries a suffix: "2913-SCHED" while it's upcoming, "2913-DONE" once a demo
+// is logged on that account, "2913-CANCEL" if it's called off. visit_date
+// holds the planned date. Because the code isn't an exact match for
+// ACTIVE_CONTEST.code, none of these count as a demo anywhere. The demo itself
+// is always logged the normal way, as its own visit.
+const DEMO_SCHED_SUFFIX = '-SCHED', DEMO_DONE_SUFFIX = '-DONE', DEMO_CANCEL_SUFFIX = '-CANCEL';
 function isScheduledDemo(v) { return !!v && String(v.contest_code||'').trim() === ACTIVE_CONTEST.code + DEMO_SCHED_SUFFIX; }
-// Scheduled or cancelled, for any contest: not a visit that happened, so it
+// Scheduled, done or cancelled, for any contest: not a visit that happened, so it
 // stays out of the visit log and the weekly report.
-function isDemoPlaceholder(v) { return !!v && /-(SCHED|CANCEL)$/.test(String(v.contest_code||'').trim()); }
+function isDemoPlaceholder(v) { return !!v && /-(SCHED|DONE|CANCEL)$/.test(String(v.contest_code||'').trim()); }
 function demoHasAfter(v) { return String(v.mpg_after||'').trim() !== ''; }
 // MPG change and % improvement; nulls when either reading is missing/invalid.
 function demoMath(v) {
@@ -2546,7 +2547,7 @@ function renderAgendaScreen() {
             ? '<button type="button" class="btn btn-secondary btn-sm agenda-resched-btn" '+
                 'data-account-id="'+esc(it.account_id)+'" data-visit-id="'+esc(it.visit_id)+'" '+
                 'style="font-size:11px;padding:4px 10px;margin-right:6px">📅 Reschedule</button>'+
-              '<button type="button" class="btn btn-gold btn-sm contest-after-btn" '+
+              '<button type="button" class="btn btn-gold btn-sm agenda-logdemo-btn" '+
                 'data-account-id="'+esc(it.account_id)+'" data-visit-id="'+esc(it.visit_id)+'" '+
                 'style="font-size:11px;padding:4px 10px">🏁 Log Demo</button>'
             : '<button type="button" class="btn btn-secondary btn-sm complete-followup-btn" '+
@@ -2578,13 +2579,14 @@ function renderAgendaScreen() {
       openVisitEdit(btn.dataset.visitId);
     });
   });
-  document.querySelectorAll('.agenda-resched-btn').forEach(function(btn){
+  document.querySelectorAll('.agenda-resched-btn, .agenda-logdemo-btn').forEach(function(btn){
     btn.addEventListener('click', function(e){
       e.stopPropagation();
       var acc = allAccounts.find(function(a){ return a.account_id===btn.dataset.accountId; });
       if (!acc) { showToast('Account not found','error'); return; }
       currentAccount = acc; previousScreen = 'screenAgenda'; renderDetail(); showScreen('screenDetail');
-      openDemoSchedule(btn.dataset.visitId);
+      if (btn.classList.contains('agenda-logdemo-btn')) openVisitModal(btn.dataset.visitId);
+      else openDemoSchedule(btn.dataset.visitId);
     });
   });
   document.querySelectorAll('.agenda-list-item').forEach(function(el){
@@ -3210,7 +3212,6 @@ function renderDetail() {
     '<button class="btn btn-primary btn-sm" id="addToListDetailBtn">📋 Add to List</button>'+
     '<button class="btn btn-primary btn-sm" id="editBtn">✏️ Edit Info</button>'+
     '<button class="btn btn-gold btn-sm" id="logVisitBtn">📋 Log Visit</button>'+
-    (!isHidden?'<button class="btn btn-primary btn-sm" id="scheduleDemoBtn">🏁 Schedule '+esc(ACTIVE_CONTEST.code)+' Demo</button>':'')+
     (!isHidden?'<button class="btn btn-danger btn-sm" id="deleteBtn">🗑 Delete</button>':
                '<button class="btn btn-success btn-sm" id="restoreBtn">↩ Restore</button>')+
     '</div></div>';
@@ -3595,10 +3596,9 @@ function renderDetail() {
   document.querySelectorAll('.activity-log-btn').forEach(function(btn){
     btn.addEventListener('click', function(e){ e.stopPropagation(); openActivityLog(btn.dataset.fkey, btn.dataset.flabel); });
   });
-  var lb = document.getElementById('logVisitBtn'); if(lb) lb.addEventListener('click', openVisitModal);
-  var sdb = document.getElementById('scheduleDemoBtn'); if(sdb) sdb.addEventListener('click', function(){ openDemoSchedule(null); });
+  var lb = document.getElementById('logVisitBtn'); if(lb) lb.addEventListener('click', function(){ openVisitModal(); });
   document.querySelectorAll('.sched-log-btn').forEach(function(btn){
-    btn.addEventListener('click', function(){ openVisitEdit(btn.dataset.vid); });
+    btn.addEventListener('click', function(){ openVisitModal(btn.dataset.vid); });
   });
   document.querySelectorAll('.sched-move-btn').forEach(function(btn){
     btn.addEventListener('click', function(){ openDemoSchedule(btn.dataset.vid); });
@@ -4166,11 +4166,7 @@ function openVisitEdit(vid) {
   var v = allVisits.find(function(x){ return x.visit_id===vid; });
   if (!v) return;
   _editingVisitId = vid;
-  // A scheduled demo opens as "log it now": today's date, demo box ticked,
-  // vehicle and MPG blank, After section hidden until it's a real demo.
-  var sched = isScheduledDemo(v);
-  document.getElementById('visitEditTitle').textContent  = sched ? 'Log Scheduled '+ACTIVE_CONTEST.code+' Demo' : 'Edit Visit';
-  document.getElementById('visitEditDate').value         = sched ? localTodayKey() : (v.visit_date||'');
+  document.getElementById('visitEditDate').value         = v.visit_date||'';
   document.getElementById('visitEditAttendees').value    = v.attendees||'';
   document.getElementById('visitEditNotes').value        = v.notes||'';
   document.getElementById('visitEditFollowup').value     = v.followup_date||'';
@@ -4178,8 +4174,7 @@ function openVisitEdit(vid) {
   document.getElementById('visitEditFollowupPrep').value = v.followup_prep_date||'';
   document.getElementById('visitEditHighlight').checked  = (v.is_highlight||'').toLowerCase()==='yes';
   populateRepSelect('visitEditRepSelect', 'visitEditAttendees');
-  if (sched) renderContestBlock('visitEdit', { contest_code: ACTIVE_CONTEST.code }, false);
-  else       renderContestBlock('visitEdit', v, true);
+  renderContestBlock('visitEdit', v, true);
   document.getElementById('modalVisitEdit').classList.add('open');
 }
 
@@ -4200,14 +4195,11 @@ async function saveVisitEdit() {
   var contest = readContestBlock('visitEdit', true, date);
   if (contest.error) { showToast(contest.error,'error'); return; }
   var wasDemo = isContestDemo(v);
-  var wasSched = isScheduledDemo(v);
-  if (wasSched && !contest.active) { showToast('Keep the '+ACTIVE_CONTEST.label+' box checked to log this demo, or cancel it from the account page','error'); return; }
-  if (wasSched && date > localTodayKey()) { showToast('That date is in the future. Use Reschedule to move the demo.','error'); return; }
   if (!contest.active && wasDemo &&
       !confirm('Remove the '+ACTIVE_CONTEST.label+' from this visit? Its vehicle and MPG readings will be cleared.')) return;
   if (contest.active && !wasDemo && accountHasContestDemo(v.account_id, v.visit_id) &&
       !confirm(v.account_name+' already has a '+ACTIVE_CONTEST.label+' logged. Add another one anyway?')) return;
-  var superseded = (contest.active && !wasDemo) ? askSupersededDemos(v.account_id, v.visit_id) : [];
+  var superseded = (contest.active && !wasDemo) ? scheduledDemosFor(v.account_id, v.visit_id) : [];
   // Only touch the contest columns when this visit is (or was) a demo for
   // the active contest — a visit tagged for an older contest code is left
   // exactly as it is.
@@ -4222,7 +4214,7 @@ async function saveVisitEdit() {
       await withRetry(function(){ return gapi.client.sheets.spreadsheets.values.batchUpdate({
         spreadsheetId:territorySheetId(currentTerritory), resource:{ valueInputOption:'RAW', data:data }
       }); });
-      showToast(wasSched ? ACTIVE_CONTEST.code+' demo logged ✓' : contest.active && demoHasAfter(contest.fields) && !demoHasAfter(v) ? 'After reading saved ✓' : 'Visit updated ✓');
+      showToast(contest.active && demoHasAfter(contest.fields) && !demoHasAfter(v) ? 'After reading saved ✓' : 'Visit updated ✓');
     } catch(e) { showToast(describeApiError(e, 'Error saving visit'),'error'); console.error(e); return; }
   }
   // Update the in-memory copy only after the write succeeds.
@@ -4243,10 +4235,10 @@ async function saveVisitEdit() {
       }); });
     } catch(e) { console.error('Error updating account dates',e); }
   }
-  await closeSupersededDemos(superseded);
+  if (!await closeSupersededDemos(superseded)) showToast('Demo saved, but it could not be taken off the schedule. Cancel it from the account page.','error');
   closeModal('modalVisitEdit');
   renderDetail();
-  if (wasSched || superseded.length) updateStats();   // Agenda counts on the dashboard
+  if (superseded.length) updateStats();   // Agenda counts on the dashboard
 }
 
 // ── Email a visit ─────────────────────────────────────────────────────────
@@ -9067,9 +9059,12 @@ function renderContestBlock(prefix, v, isEdit) {
   var id = function(s){ return prefix + s; };
   var val = function(k){ return esc(String(v[k]||'')); };
   var reminderDefault = v.demo_reminder || '';
+  var canSchedule = prefix === 'visit';   // Log Visit only
   var html =
     '<label class="product-check" style="margin-top:8px"><input type="checkbox" id="'+id('ContestCb')+'"'+(has?' checked':'')+'>🏁 '+esc(ACTIVE_CONTEST.label)+'</label>'+
     '<div class="contest-fields" id="'+id('ContestFields')+'" style="display:'+(has?'block':'none')+'">'+
+      (canSchedule ? scheduleChoiceHtml() : '')+
+      '<div id="'+id('DemoNow')+'">'+
       '<div class="contest-sub">Vehicle</div>'+
       '<div class="form-grid-3">'+
         '<div class="form-row"><label>Year *</label><input type="number" inputmode="numeric" id="'+id('DemoYear')+'" placeholder="2019" value="'+val('demo_year')+'"></div>'+
@@ -9093,15 +9088,7 @@ function renderContestBlock(prefix, v, isEdit) {
         '<label class="product-check" style="margin-bottom:6px"><input type="checkbox" id="'+id('ReminderCb')+'"'+((!isEdit || reminderDefault)?' checked':'')+'>⏰ Remind me in my Agenda to log the After reading</label>'+
         '<input type="date" id="'+id('ReminderDate')+'" value="'+esc(reminderDefault)+'">'+
       '</div>'+
-    '</div>';
-  // Log Visit only: book the demo for another day instead of logging it now.
-  var canSchedule = prefix === 'visit';
-  if (canSchedule) html +=
-    '<label class="product-check" style="margin-top:8px"><input type="checkbox" id="visitSchedCb">📅 Schedule a '+esc(ACTIVE_CONTEST.code)+' demo for later</label>'+
-    '<div class="contest-fields" id="visitSchedFields" style="display:none">'+
-      '<div style="font-size:12px;color:var(--gray-3);margin-bottom:8px">No vehicle or MPG needed yet. It goes on your Agenda, and you fill in the rest when you do the demo.</div>'+
-      '<div class="form-row"><label>Demo Date *</label><input type="date" id="visitSchedDate" min="'+localTodayKey()+'"></div>'+
-      '<div class="form-row" style="margin-bottom:0"><label>Demo Notes (optional)</label><input type="text" id="visitSchedNotes" placeholder="Who to ask for, time of day..."></div>'+
+      '</div>'+
     '</div>';
   document.getElementById(id('ContestBlock')).innerHTML = html;
 
@@ -9114,14 +9101,14 @@ function renderContestBlock(prefix, v, isEdit) {
     remDate.style.display = remCb.checked ? '' : 'none';
     if (remCb.checked && !remDate.value) remDate.value = addDaysKey(dateInput.value || localTodayKey(), ACTIVE_CONTEST.reminderDays);
   }
-  var schedCb = canSchedule ? document.getElementById('visitSchedCb') : null;
-  function syncBoxes() {
-    fields.style.display = cb.checked ? 'block' : 'none';
-    if (schedCb) document.getElementById('visitSchedFields').style.display = schedCb.checked ? 'block' : 'none';
-  }
-  // One or the other: the demo either happened on this visit or is still to come.
-  cb.addEventListener('change', function(){ if (cb.checked && schedCb) schedCb.checked = false; syncBoxes(); syncReminder(); });
-  if (schedCb) schedCb.addEventListener('change', function(){ if (schedCb.checked) cb.checked = false; syncBoxes(); });
+  cb.addEventListener('change', function(){ fields.style.display = cb.checked ? 'block' : 'none'; syncReminder(); });
+  if (canSchedule) ['visitDemoNowRb','visitDemoLaterRb'].forEach(function(rid){
+    document.getElementById(rid).addEventListener('change', function(){
+      var later = document.getElementById('visitDemoLaterRb').checked;
+      document.getElementById('visitDemoNow').style.display = later ? 'none' : '';
+      document.getElementById('visitSchedFields').style.display = later ? '' : 'none';
+    });
+  });
   remCb.addEventListener('change', syncReminder);
   syncReminder();
 
@@ -9146,6 +9133,18 @@ function renderContestBlock(prefix, v, isEdit) {
   }
 }
 
+// "Log it now" vs "schedule for later", at the top of the Log Visit demo box.
+function scheduleChoiceHtml() {
+  var ex = currentAccount ? scheduledDemosFor(currentAccount.account_id, null) : [];
+  return (ex.length ? '<div style="font-size:12px;color:#7db8e8;margin-bottom:8px">📅 Demo scheduled for '+esc(fmtDateDisplay(ex[0].visit_date))+'. Logging the demo here takes it off the schedule.</div>' : '')+
+    '<label class="product-check"><input type="radio" name="visitDemoWhen" id="visitDemoNowRb" checked>Log the demo now</label>'+
+    '<label class="product-check" style="margin:6px 0 10px"><input type="radio" name="visitDemoWhen" id="visitDemoLaterRb">📅 Schedule it for later (no vehicle info needed yet)</label>'+
+    '<div id="visitSchedFields" style="display:none">'+
+      '<div class="form-row"><label>Demo Date *</label><input type="date" id="visitSchedDate" min="'+localTodayKey()+'"></div>'+
+      '<div class="form-row" style="margin-bottom:0"><label>Demo Notes (optional)</label><input type="text" id="visitSchedNotes" placeholder="Who to ask for, time of day..."></div>'+
+    '</div>';
+}
+
 // Reads + validates the contest block. Returns {active:false} when the box
 // is unchecked, {error:'...'} on a validation problem, otherwise
 // {active:true, fields:{...}} keyed like the VCOL contest columns.
@@ -9153,6 +9152,8 @@ function readContestBlock(prefix, isEdit, visitDate) {
   var id = function(s){ return prefix + s; };
   var cb = document.getElementById(id('ContestCb'));
   if (!cb || !cb.checked) return { active: false };
+  // Booking a future demo: this visit itself isn't a demo.
+  if (prefix === 'visit' && document.getElementById('visitDemoLaterRb').checked) return { active: false, scheduling: true };
   var g = function(s){ var el = document.getElementById(id(s)); return el ? el.value.trim() : ''; };
   var year = g('DemoYear'), make = g('DemoMake'), model = g('DemoModel');
   var odo = g('DemoOdometer').replace(/[, ]/g,''), before = g('MpgBefore');
@@ -9238,63 +9239,49 @@ function scheduledDemosHtml(list) {
     }).join('')+'</div></div>';
 }
 
+// Changes the date, rep or notes of a demo that's already scheduled. New ones
+// are booked from the demo box in Log Visit.
 var _reschedulingVisitId = null;
-// vid = null books a new demo for currentAccount; otherwise edits that one.
 function openDemoSchedule(vid) {
-  var v = vid ? allVisits.find(function(x){ return x.visit_id===vid; }) : null;
-  if (vid && !v) { showToast('Scheduled demo not found','error'); return; }
-  _reschedulingVisitId = vid || null;
-  document.getElementById('demoSchedTitle').textContent = (v ? 'Reschedule ' : 'Schedule ')+ACTIVE_CONTEST.code+' Demo';
-  document.getElementById('demoSchedSave').textContent  = v ? 'Save Changes' : 'Schedule Demo';
+  var v = allVisits.find(function(x){ return x.visit_id===vid; });
+  if (!v) { showToast('Scheduled demo not found','error'); return; }
+  _reschedulingVisitId = vid;
+  document.getElementById('demoSchedTitle').textContent = 'Reschedule '+ACTIVE_CONTEST.code+' Demo';
   document.getElementById('demoSchedDate').min          = localTodayKey();
-  document.getElementById('demoSchedDate').value        = v ? v.visit_date : '';
-  document.getElementById('demoSchedAttendees').value   = v ? v.attendees : '';
-  document.getElementById('demoSchedNotes').value       = v ? v.notes : '';
+  document.getElementById('demoSchedDate').value        = v.visit_date;
+  document.getElementById('demoSchedAttendees').value   = v.attendees;
+  document.getElementById('demoSchedNotes').value       = v.notes;
   populateRepSelect('demoSchedRepSelect', 'demoSchedAttendees');
   document.getElementById('modalDemoSched').classList.add('open');
 }
 
 async function saveDemoSchedule() {
-  var a = currentAccount;
   var date   = document.getElementById('demoSchedDate').value;
   var attend = document.getElementById('demoSchedAttendees').value.trim();
   var notes  = document.getElementById('demoSchedNotes').value.trim();
   var err = demoScheduleDateError(date);
   if (err) { showToast(err,'error'); return; }
   if (!attendeesIncludesRep(attend)) { showToast('Please select which rep is doing this demo','error'); return; }
-  var v = _reschedulingVisitId ? allVisits.find(function(x){ return x.visit_id===_reschedulingVisitId; }) : null;
-  if (!v && !confirmDemoSchedule(a)) return;
+  var v = allVisits.find(function(x){ return x.visit_id===_reschedulingVisitId; });
+  var rowNum = v && visitRowMap[v.visit_id];
+  if (!rowNum) { showToast('Could not find this demo in the sheet. Refresh and try again.','error'); return; }
   try {
-    if (v) {
-      var rowNum = visitRowMap[v.visit_id];
-      if (!rowNum) { showToast('Could not find this demo in the sheet. Refresh and try again.','error'); return; }
-      await withRetry(function(){ return gapi.client.sheets.spreadsheets.values.update({
-        spreadsheetId:territorySheetId(currentTerritory), range:'Visits!E'+rowNum+':G'+rowNum,
-        valueInputOption:'RAW', resource:{values:[[date,attend,notes]]}
-      }); });
-      v.visit_date = date; v.attendees = attend; v.notes = notes;
-      showToast('Demo rescheduled ✓');
-    } else {
-      var rowVals = scheduledDemoRow(a, date, attend, notes);
-      var res = await withRetry(function(){ return gapi.client.sheets.spreadsheets.values.append({
-        spreadsheetId:territorySheetId(currentTerritory), range:VISITS_RANGE,
-        valueInputOption:'RAW', resource:{values:[rowVals]}
-      }); });
-      visitRowMap[rowVals[0]] = parseInt(res.result.updates.updatedRange.match(/\d+/)[0]);
-      allVisits.push(parseVisitRow(rowVals));
-      showToast(ACTIVE_CONTEST.code+' demo scheduled ✓');
-    }
-  } catch(e) { showToast(describeApiError(e, 'Error scheduling demo'),'error'); console.error(e); return; }
-  // last_visit is left alone on purpose: nobody has visited yet.
+    await withRetry(function(){ return gapi.client.sheets.spreadsheets.values.update({
+      spreadsheetId:territorySheetId(currentTerritory), range:'Visits!E'+rowNum+':G'+rowNum,
+      valueInputOption:'RAW', resource:{values:[[date,attend,notes]]}
+    }); });
+  } catch(e) { showToast(describeApiError(e, 'Error rescheduling demo'),'error'); console.error(e); return; }
+  v.visit_date = date; v.attendees = attend; v.notes = notes;
+  showToast('Demo rescheduled ✓');
   closeModal('modalDemoSched'); renderDetail(); updateStats();
 }
 
-// The row stays in the sheet marked "2913-CANCEL" rather than being deleted,
+// The row stays in the sheet marked DONE or CANCEL rather than being deleted,
 // which would shift every row number below it for anyone else signed in.
-async function markDemoCancelled(v) {
+async function closeScheduledDemo(v, suffix) {
   var rowNum = visitRowMap[v.visit_id];
   if (!rowNum) throw new Error('No sheet row for '+v.visit_id);
-  var code = ACTIVE_CONTEST.code + DEMO_CANCEL_SUFFIX;
+  var code = ACTIVE_CONTEST.code + suffix;
   await withRetry(function(){ return gapi.client.sheets.spreadsheets.values.update({
     spreadsheetId:territorySheetId(currentTerritory), range:'Visits!'+colLetter(VCOL.contest_code)+rowNum,
     valueInputOption:'RAW', resource:{values:[[code]]}
@@ -9304,35 +9291,34 @@ async function markDemoCancelled(v) {
 async function cancelScheduledDemo(vid) {
   var v = allVisits.find(function(x){ return x.visit_id===vid; });
   if (!v || !confirm('Cancel the '+ACTIVE_CONTEST.code+' demo scheduled for '+fmtDateDisplay(v.visit_date)+'?')) return;
-  try { await markDemoCancelled(v); showToast('Scheduled demo cancelled'); }
+  try { await closeScheduledDemo(v, DEMO_CANCEL_SUFFIX); showToast('Scheduled demo cancelled'); }
   catch(e) { showToast(describeApiError(e, 'Error cancelling demo'),'error'); console.error(e); return; }
   renderDetail(); updateStats();
 }
 
-// When a demo is logged from scratch on an account that already has one
-// scheduled, offer to clear the scheduled one so it doesn't go overdue.
-function askSupersededDemos(accountId, exceptVisitId) {
-  var list = scheduledDemosFor(accountId, exceptVisitId);
-  if (!list.length) return [];
-  return confirm('This account has a '+ACTIVE_CONTEST.code+' demo scheduled for '+list.map(function(v){ return fmtDateDisplay(v.visit_date); }).join(', ')+
-    '. Is this that demo?\n\nOK = yes, clear it from the schedule\nCancel = no, keep it scheduled') ? list : [];
-}
+// Takes scheduled demos off the list once a demo is logged on the account.
+// Returns false if any couldn't be updated in the sheet.
 async function closeSupersededDemos(list) {
+  var ok = true;
   for (var i = 0; i < list.length; i++) {
-    try { await markDemoCancelled(list[i]); }
-    catch(e) { console.error('Could not clear scheduled demo', e); }
+    try { await closeScheduledDemo(list[i], DEMO_DONE_SUFFIX); }
+    catch(e) { ok = false; console.error('Could not clear scheduled demo', e); }
   }
+  return ok;
 }
 
-function openVisitModal() {
+// schedVid: opened from a scheduled demo's Log Demo button. Same form, with
+// the demo box already ticked and the scheduled details carried over.
+function openVisitModal(schedVid) {
+  var sched = schedVid ? allVisits.find(function(x){ return x.visit_id===schedVid; }) : null;
   document.getElementById('visitDate').value = new Date().toISOString().split('T')[0];
-  document.getElementById('visitAttendees').value = '';
-  document.getElementById('visitNotes').value = '';
+  document.getElementById('visitAttendees').value = sched ? sched.attendees : '';
+  document.getElementById('visitNotes').value = sched ? sched.notes : '';
   document.getElementById('visitFollowup').value = '';
   document.getElementById('visitFollowupNotes').value = '';
   document.getElementById('visitFollowupPrep').value = '';
   populateRepSelect('visitRepSelect', 'visitAttendees');
-  renderContestBlock('visit', null, false);
+  renderContestBlock('visit', sched ? { contest_code: ACTIVE_CONTEST.code } : null, false);
   document.getElementById('modalVisit').classList.add('open');
 }
 
@@ -9352,9 +9338,10 @@ async function saveVisit() {
   if (contest.error) { showToast(contest.error,'error'); return; }
   if (contest.active && accountHasContestDemo(a.account_id, null) &&
       !confirm(a.business_name+' already has a '+ACTIVE_CONTEST.label+' logged. Log another one anyway?')) return;
-  var superseded = contest.active ? askSupersededDemos(a.account_id, null) : [];
+  // Logging a demo completes whatever was scheduled on this account.
+  var superseded = contest.active ? scheduledDemosFor(a.account_id, null) : [];
   var schedVals = null;
-  if (document.getElementById('visitSchedCb').checked) {
+  if (contest.scheduling) {
     var schedDate = document.getElementById('visitSchedDate').value;
     var schedErr = demoScheduleDateError(schedDate);
     if (schedErr) { showToast(schedErr,'error'); return; }
@@ -9380,8 +9367,9 @@ async function saveVisit() {
       if (fu)   { await withRetry(function(){ return gapi.client.sheets.spreadsheets.values.update({spreadsheetId:territorySheetId(currentTerritory),range:'Accounts!'+colLetter(COL.next_followup)+rowNum,valueInputOption:'RAW',resource:{values:[[fu]]}}); }); a.next_followup=fu; }
     }
     allVisits.push(parseVisitRow(rowVals));
-    await closeSupersededDemos(superseded);
-    showToast(contest.active ? 'Visit + '+ACTIVE_CONTEST.code+' demo logged ✓' : schedVals ? 'Visit logged, '+ACTIVE_CONTEST.code+' demo scheduled ✓' : 'Visit logged ✓'); closeModal('modalVisit'); renderDetail();
+    var cleared = await closeSupersededDemos(superseded);
+    if (!cleared) showToast('Demo logged, but it could not be taken off the schedule. Cancel it from the account page.','error');
+    else showToast(contest.active ? 'Visit + '+ACTIVE_CONTEST.code+' demo logged ✓' : schedVals ? 'Visit logged, '+ACTIVE_CONTEST.code+' demo scheduled ✓' : 'Visit logged ✓'); closeModal('modalVisit'); renderDetail();
     if (schedVals || superseded.length) updateStats();   // Agenda counts on the dashboard
   } catch(e) { showToast(describeApiError(e, 'Error logging visit'),'error'); console.error(e); }
 }
